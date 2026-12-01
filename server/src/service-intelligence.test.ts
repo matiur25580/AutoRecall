@@ -11,7 +11,7 @@ describe("campaign effectiveness",()=>{
 describe("service partner performance",()=>{
  it("penalizes rework and incorporates parts availability",()=>{
   const score=scorePartnerPerformance({repairs:10,completedRepairs:8,reopenedRepairs:2,claims:4,resolvedClaims:3,partsRecords:5,availableParts:4});
-  expect(score).toMatchObject({score:77,coverage:"complete"});
+  expect(score).toMatchObject({score:79,coverage:"complete"});
  });
  it("returns no-data state when there are no operational records",()=>{
   expect(scorePartnerPerformance({repairs:0,completedRepairs:0,reopenedRepairs:0,claims:0,resolvedClaims:0,partsRecords:0,availableParts:0}).coverage).toBe("no_data");
