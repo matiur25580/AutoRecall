@@ -1,0 +1,10 @@
+import {createHmac,randomBytes,scrypt as scryptCallback,timingSafeEqual} from "node:crypto";
+import {promisify} from "node:util";
+import {env} from "../config/env.js";
+const scrypt=promisify(scryptCallback);
+export interface Claims{sub:string;organizationId:string;role:"owner"|"admin"|"fleet_manager"|"service_manager"|"warranty_analyst"|"viewer";iat:number;exp:number}
+export async function hashPassword(password:string):Promise<string>{const salt=randomBytes(16).toString("hex");const key=(await scrypt(password,salt,64)) as Buffer;return `scrypt:${salt}:${key.toString("hex")}`;}
+export async function verifyPassword(password:string,encoded:string):Promise<boolean>{const [scheme,salt,hash]=encoded.split(":");if(scheme!=="scrypt"||!salt||!hash)return false;const expected=Buffer.from(hash,"hex");const actual=(await scrypt(password,salt,expected.length)) as Buffer;return expected.length===actual.length&&timingSafeEqual(expected,actual);}
+const sign=(value:string)=>createHmac("sha256",env.JWT_SECRET).update(value).digest("base64url");
+export function issueToken(input:Omit<Claims,"iat"|"exp">):string{const now=Math.floor(Date.now()/1000);const head=Buffer.from(JSON.stringify({alg:"HS256",typ:"JWT"})).toString("base64url");const body=Buffer.from(JSON.stringify({...input,iat:now,exp:now+900})).toString("base64url");const payload=`${head}.${body}`;return `${payload}.${sign(payload)}`;}
+export function readToken(token:string):Claims|null{const [head,payload,signature]=token.split(".");if(!head||!payload||!signature)return null;const expected=Buffer.from(sign(`${head}.${payload}`));const actual=Buffer.from(signature);if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return null;try{const claims=JSON.parse(Buffer.from(payload,"base64url").toString("utf8")) as Claims;return claims.sub&&claims.organizationId&&claims.role&&claims.exp>Math.floor(Date.now()/1000)?claims:null;}catch{return null;}}
