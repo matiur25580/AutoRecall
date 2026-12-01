@@ -26,6 +26,26 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Campaign-linked customer/dealer communication drafts with explicit approval and queue lifecycle; no messages are transmitted.
 - Tenant-scoped intelligence summary for VIN population, campaign, claim, repair, parts and queued communication metrics.
 
+## M5 — Campaign effectiveness intelligence
+- Tenant-scoped campaign analysis joins defect targeting, the current VIN registry, warranty claims, repair orders and communication workflow records.
+- Explainable campaign effectiveness score uses repair completion (50%), claim resolution (30%) and communication approval/queue readiness (20%), reweighting available signal groups when records are absent.
+- No-data campaigns remain unscored rather than receiving fabricated performance values.
+
+## M6 — Service partner performance intelligence
+- Partner-level score combines repair completion (50%), claim resolution (25%), first-time quality (15%) and parts availability (10%).
+- Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
+- Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
+
+## M5 — Campaign effectiveness intelligence
+- Tenant-scoped campaign response summaries combine eligible active VIN population, linked claims, completed repair orders and communication workflow readiness.
+- Deterministic weighted score (repair completion 50%, claim resolution 30%, communication readiness 20%); unavailable signal groups are excluded and remaining weights normalized.
+- No score is fabricated when no measurable records exist; partial coverage is explicit.
+
+## M6 — Service partner performance intelligence
+- Organization-scoped partner score combines repair completion (50%), claim resolution (25%), first-time repair quality (15%) and parts availability (10%).
+- Reopened repairs reduce quality score; no-data and partial-coverage states are explicit.
+- Metrics are operational decision support, not contractual SLA certification or independent quality assurance.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
@@ -37,4 +57,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Safety, privacy and integration boundaries
 VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
 
-See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
+See `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import mongoose, { Schema } from "mongoose";
 import { z } from "zod";
+import {scoreCampaignEffectiveness,scorePartnerPerformance} from "../service-intelligence.js";
 import { env } from "../config/env.js";
 
 export const isValidVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
@@ -98,4 +99,45 @@ router.post("/parts",permit("owner","admin","service_network_manager","recall_ma
 router.post("/communications",permit("owner","admin","recall_manager"),asyncRoute(async(req,res)=>{const p=z.object({campaignId:z.string().refine(oid),vehicleId:z.string().refine(oid),channel:z.enum(["email","sms","dealer_outreach"]),recipientReference:z.string().min(2).max(160),templateVersion:z.string().min(1).max(40)}).safeParse(req.body);if(!p.success)return fail(res,400,"VALIDATION_ERROR","Communication metadata is invalid");const [c,v]=await Promise.all([Campaign.findOne({_id:p.data.campaignId,organizationId:req.session!.organizationId,status:"active"}),VehicleRecord.findOne({_id:p.data.vehicleId,organizationId:req.session!.organizationId,status:"active"})]);if(!c||!v)return fail(res,400,"INVALID_REFERENCE","An active campaign and active vehicle in your organization are required");const item=await Communication.create({...p.data,organizationId:req.session!.organizationId});await audit(req,"communication.drafted","communication",item._id,{channel:item.channel,campaignId:String(c._id)});res.status(201).json({data:item});}));
 router.patch("/communications/:id/decision",permit("owner","admin","recall_manager"),asyncRoute(async(req,res)=>{if(!oid(routeParam(req.params.id)))return fail(res,400,"INVALID_ID","Communication id is invalid");const p=z.object({decision:z.enum(["approve","queue","cancel"]),reason:z.string().min(8).max(1000)}).safeParse(req.body);if(!p.success)return fail(res,400,"VALIDATION_ERROR","Decision and reason are required");const item=await Communication.findOne({_id:routeParam(req.params.id),organizationId:req.session!.organizationId});if(!item)return fail(res,404,"NOT_FOUND","Communication not found");const map:Record<string,{from:string[];to:string}>={approve:{from:["draft"],to:"approved"},queue:{from:["approved"],to:"queued"},cancel:{from:["draft","approved","queued"],to:"cancelled"}};const rule=map[p.data.decision];if(!rule||!rule.from.includes(item.status))return fail(res,409,"INVALID_TRANSITION","Communication transition is not permitted");item.status=rule.to;if(rule.to==="approved"){item.approvedBy=new mongoose.Types.ObjectId(req.session!.userId);item.approvedAt=new Date();}await item.save();await audit(req,"communication.decision","communication",item._id,{decision:p.data.decision,reason:p.data.reason});res.json({data:item});}));
 router.get("/intelligence/summary",asyncRoute(async(req,res)=>{const org=new mongoose.Types.ObjectId(req.session!.organizationId);const [vehicles,campaigns,activeCampaigns,claimsOpen,claimsPaid,repairsCompleted,partsConstrained,communicationsQueued]=await Promise.all([VehicleRecord.countDocuments({organizationId:org,status:"active"}),Campaign.countDocuments({organizationId:org}),Campaign.countDocuments({organizationId:org,status:"active"}),Claim.countDocuments({organizationId:org,status:{$in:["submitted","under_review","approved","repair_in_progress"]}}),Claim.aggregate([{$match:{organizationId:org,status:"paid"}},{$group:{_id:null,total:{$sum:"$approvedAmount"}}}]),Repair.countDocuments({organizationId:org,status:"completed"}),Part.countDocuments({organizationId:org,status:{$in:["constrained","backordered"]}}),Communication.countDocuments({organizationId:org,status:"queued"})]);res.json({metrics:{vehicles,campaigns,activeCampaigns,claimsOpen,claimsPaidAmount:claimsPaid[0]?.total??0,repairsCompleted,partsConstrained,communicationsQueued}});}));
+
+router.get("/intelligence/campaign-effectiveness",asyncRoute(async(req,res)=>{
+ const organizationId=req.session!.organizationId;
+ const campaigns=await Campaign.find({organizationId}).sort({createdAt:-1}).limit(200).lean();
+ const data=await Promise.all(campaigns.map(async(campaign:any)=>{
+  const defect=await Defect.findOne({_id:campaign.defectId,organizationId}).lean() as any;
+  const targetFilter:Record<string,unknown>={organizationId,status:"active"};
+  if(defect){targetFilter.make=defect.affectedMake;targetFilter.model=defect.affectedModel;if(defect.modelYears?.length)targetFilter.modelYear={$in:defect.modelYears};if(defect.markets?.length)targetFilter.market={$in:defect.markets};}
+  const [eligibleVehicles,claims,repairs,communications]=await Promise.all([
+   VehicleRecord.countDocuments(targetFilter),
+   Claim.find({organizationId,campaignId:campaign._id}).select("status").lean(),
+   Repair.find({organizationId,campaignId:campaign._id}).select("status").lean(),
+   Communication.find({organizationId,campaignId:campaign._id}).select("status").lean()
+  ]);
+  const resolvedClaims=claims.filter((c:any)=>["rejected","completed","paid"].includes(c.status)).length;
+  const completedRepairs=repairs.filter((r:any)=>r.status==="completed").length;
+  const approvedOrQueuedCommunications=communications.filter((c:any)=>["approved","queued","sent"].includes(c.status)).length;
+  const effectiveness=scoreCampaignEffectiveness({repairOrders:repairs.length,completedRepairs,claims:claims.length,resolvedClaims,communicationDrafts:communications.length,approvedOrQueuedCommunications});
+  return {campaignId:String(campaign._id),campaignCode:campaign.campaignCode,title:campaign.title,status:campaign.status,severity:campaign.severity,eligibleVehicles,claimCount:claims.length,completedRepairs,repairOrders:repairs.length,communicationRecords:communications.length,effectiveness};
+ }));
+ res.json({data,generatedAt:new Date(),note:"Eligible vehicle counts are calculated from the organization’s current VIN registry and defect targeting metadata; communications remain internal workflow records."});
+}));
+router.get("/intelligence/service-partner-performance",asyncRoute(async(req,res)=>{
+ const organizationId=req.session!.organizationId;
+ const Partner=mongoose.model("AutoRecallPartner");
+ const partners=await Partner.find({organizationId}).select("partnerCode name type city country status dailyCapacity").sort({name:1}).limit(300).lean();
+ const data=await Promise.all(partners.map(async(partner:any)=>{
+  const [claims,repairs,parts]=await Promise.all([
+   Claim.find({organizationId,partnerId:partner._id}).select("status approvedAmount currency").lean(),
+   Repair.find({organizationId,partnerId:partner._id}).select("status").lean(),
+   Part.find({organizationId,partnerId:partner._id}).select("status onHand reserved reorderPoint leadTimeDays").lean()
+  ]);
+  const resolvedClaims=claims.filter((c:any)=>["approved","rejected","repair_in_progress","completed","paid"].includes(c.status)).length;
+  const completedRepairs=repairs.filter((r:any)=>r.status==="completed").length;
+  const reopenedRepairs=repairs.filter((r:any)=>r.status==="reopened").length;
+  const availableParts=parts.filter((p:any)=>p.status==="available"&&p.onHand-p.reserved>0).length;
+  const performance=scorePartnerPerformance({repairs:repairs.length,completedRepairs,reopenedRepairs,claims:claims.length,resolvedClaims,partsRecords:parts.length,availableParts});
+  return {partnerId:String(partner._id),partnerCode:partner.partnerCode,name:partner.name,type:partner.type,location:[partner.city,partner.country].filter(Boolean).join(", "),status:partner.status,dailyCapacity:partner.dailyCapacity,claimCount:claims.length,repairOrders:repairs.length,completedRepairs,reopenedRepairs,partsRecords:parts.length,availableParts,performance};
+ }));
+ res.json({data,generatedAt:new Date(),note:"Scores are descriptive decision support from recorded claims, repairs and stock; they do not certify partner quality or contractual SLA compliance."});
+}));
 export const autoRecallLifecycleRouter=router;
