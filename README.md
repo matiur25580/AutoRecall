@@ -36,16 +36,6 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
 - Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
 
-## M5 — Campaign effectiveness intelligence
-- Tenant-scoped campaign response summaries combine eligible active VIN population, linked claims, completed repair orders and communication workflow readiness.
-- Deterministic weighted score (repair completion 50%, claim resolution 30%, communication readiness 20%); unavailable signal groups are excluded and remaining weights normalized.
-- No score is fabricated when no measurable records exist; partial coverage is explicit.
-
-## M6 — Service partner performance intelligence
-- Organization-scoped partner score combines repair completion (50%), claim resolution (25%), first-time repair quality (15%) and parts availability (10%).
-- Reopened repairs reduce quality score; no-data and partial-coverage states are explicit.
-- Metrics are operational decision support, not contractual SLA certification or independent quality assurance.
-
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
