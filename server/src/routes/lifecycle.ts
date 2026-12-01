@@ -4,7 +4,11 @@ import mongoose, { Schema } from "mongoose";
 import { z } from "zod";
 import { env } from "../config/env.js";
 
-export const isValidVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);\nexport const availablePartQuantity = (onHand: number, reserved: number) => Math.max(0, onHand - reserved);\nexport const isCampaignTransitionAllowed = (from: string, to: string) => ({draft:["approved","cancelled"],approved:["active","cancelled"],active:["paused","completed"],paused:["active","cancelled"],completed:[],cancelled:[]} as Record<string,string[]>)[from]?.includes(to) ?? false;\n\ntype Role = "owner" | "admin" | "recall_manager" | "warranty_manager" | "service_network_manager" | "analyst" | "viewer";
+export const isValidVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
+export const availablePartQuantity = (onHand: number, reserved: number) => Math.max(0, onHand - reserved);
+export const isCampaignTransitionAllowed = (from: string, to: string) => ({draft:["approved","cancelled"],approved:["active","cancelled"],active:["paused","completed"],paused:["active","cancelled"],completed:[],cancelled:[]} as Record<string,string[]>)[from]?.includes(to) ?? false;
+
+type Role = "owner" | "admin" | "recall_manager" | "warranty_manager" | "service_network_manager" | "analyst" | "viewer";
 type Session = { userId: string; organizationId: string; role: Role };
 type AuthRequest = Request & { session?: Session };
 const roles: Role[] = ["owner", "admin", "recall_manager", "warranty_manager", "service_network_manager", "analyst", "viewer"];
