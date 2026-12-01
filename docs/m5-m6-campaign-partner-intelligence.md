@@ -1,12 +1,26 @@
 # M5/M6 — Campaign and service partner intelligence
 
 ## M5: Campaign effectiveness
-`GET /api/v1/intelligence/campaign-effectiveness` summarizes each organization campaign using its linked defect targeting, current active VIN registry, warranty claims, repair orders and internal communication workflow records.
+`GET /api/v1/intelligence/campaign-effectiveness` returns up to 200 recent organization-scoped recall campaigns with campaign status/severity, eligible active VIN count, linked warranty claim count, repair completion and communication workflow readiness.
 
-The score uses available signal groups: repair completion (50%), claim resolution (30%) and communication approval/queue readiness (20%). When a signal group has no records, remaining weights are normalized across available groups. When all groups have no records, score is null and coverage is `no_data` rather than an invented zero or success. Eligible VIN counts are derived from current registry records matching defect make/model/year/market criteria.
+The deterministic score uses measurable signal groups:
+- Repair completion: 50% weight.
+- Claim resolution: 30% weight.
+- Communication readiness: 20% weight.
+
+For each group, the rate is completed/resolved/approved-or-queued records divided by the relevant recorded total. If a group has no records, its weight is excluded and the remaining weights are normalized. If no measurable groups exist, the score is `null` with `no_data` coverage; the service does not invent a score. Partial signal availability is labelled `partial`.
+
+Eligible VIN counts use the tenant's active VIN registry and confirmed defect targeting (make/model, model years and markets). If the linked confirmed defect cannot be resolved, eligible count is zero rather than a broad all-vehicle count.
 
 ## M6: Service partner performance
-`GET /api/v1/intelligence/service-partner-performance` summarizes each organization service partner using claims, repair orders and parts stock. Available score components are repair completion (50%), claim resolution (25%), first-time quality (15%; reopened repair orders reduce the rate) and parts availability (10%). Missing signal groups are reweighted; partners without operational records remain unscored.
+`GET /api/v1/intelligence/service-partner-performance` returns up to 300 organization-scoped service partners with recorded claims, repair orders, reopened repairs and parts inventory availability.
 
-## Security and interpretation
-Both endpoints require an authenticated organization session and scope every query to that organization. Results are derived only from recorded AutoRecall data. Communication approval/queue records are not proof that owners received a message; no outbound delivery integration is added. Scores do not certify campaign effectiveness, partner quality, contractual SLA compliance or vehicle safety. Manufacturer and regulator decisions remain authoritative.
+The deterministic score uses repair completion (50%), claim resolution (25%), first-time repair quality (15%) and parts availability (10%). Missing groups are excluded and remaining weights normalized. Reopened repairs reduce first-time quality. No measurable records produce a `null` score with `no_data` coverage. Responses include component rates and contributions for explainability.
+
+## Tenant and data boundaries
+Both endpoints use the authenticated session's organization ID; callers cannot supply a tenant ID. Each underlying query includes that organization ID. The endpoints are read-only and do not mutate claims, repairs, inventory, VINs or campaigns. They use internal operational records only—no OEM/government data feeds, VIN decoding, external communications, vehicle control, contractual SLA verification or regulatory certification.
+
+Scores are prioritization aids based on recorded data quality and coverage, not safety certification, legal conclusions or a guarantee of partner quality. Communication readiness is a count of workflow records marked approved, queued or sent; this does not mean this release transmits customer communications.
+
+## Validation
+From the repository root run `npm run typecheck`, `npm test` and `npm run build`. CI runs all three on pull requests and main-branch pushes.
