@@ -70,7 +70,8 @@ const authenticate=asyncRoute(async(req,res,next)=>{
  req.session={userId:String(user._id),organizationId:String(user.organizationId),role:user.role};next();
 });
 const permit=(...allowed:Role[])=>(req:AuthRequest,res:Response,next:NextFunction)=>req.session&&allowed.includes(req.session.role)?next():fail(res,403,"FORBIDDEN","Your role cannot perform this action");
-const oid=(value:string)=>mongoose.isValidObjectId(value);\nconst routeParam=(value:string|string[]|undefined)=>Array.isArray(value)?(value[0]??""):(value??"");
+const oid=(value:string)=>mongoose.isValidObjectId(value);
+const routeParam=(value:string|string[]|undefined)=>Array.isArray(value)?(value[0]??""):(value??"");
 const audit=async(req:AuthRequest,action:string,type:string,id:mongoose.Types.ObjectId,details:Record<string,unknown>={})=>{if(Audit)await Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action,resourceType:type,resourceId:id,details});};
 const listQuery=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(25),status:z.string().optional()});
 const router=Router();router.use(authenticate);
