@@ -1,5 +1,6 @@
 import {useEffect,useState,type FormEvent} from "react";
-import {api,type Session,type Vehicle,type Partner} from "./api";\nimport LifecycleWorkspace from "./LifecycleWorkspace";
+import {api,type Session,type Vehicle,type Partner} from "./api";
+import LifecycleWorkspace from "./LifecycleWorkspace";
 type Tab="overview"|"vehicles"|"partners";
 const vehicleDefault={catalogCode:"",make:"",model:"",modelYear:"2026",trim:"",bodyStyle:"suv",fuelType:"hybrid",market:"US",vehicleClass:""};
 const partnerDefault={partnerCode:"",name:"",type:"authorized_dealer",address:"",city:"",region:"",country:"United States",postalCode:"",contactName:"",email:"",phone:"",capabilities:["recall_repair"],dailyCapacity:"20"};
