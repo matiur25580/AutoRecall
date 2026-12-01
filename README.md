@@ -2,36 +2,39 @@
 
 **Enterprise Automotive Warranty, Recall & Service Network Management Platform**
 
-AutoRecall is designed for vehicle manufacturers, importers, dealer groups, authorized service centres and after-sales teams coordinating vehicle safety campaigns, warranty claims, repair execution and customer care.
+AutoRecall supports manufacturers, importers, dealer groups, authorized service centres and after-sales teams coordinating vehicle safety campaigns, warranty claims and repair execution.
 
 ## M1 — Enterprise foundation
-- npm workspaces TypeScript monorepo with React 19/Vite client and Express API.
-- MongoDB/Mongoose lifecycle and Zod environment validation.
-- Helmet, restricted CORS, bounded JSON parsing, generic centralized API errors and health endpoint.
-- Responsive vehicle safety operations dashboard with illustrative campaign, vehicle population, repair completion and warranty metrics.
-- Dockerfiles, Docker Compose, GitHub Actions CI and engineering documentation.
+- TypeScript npm-workspaces monorepo with React/Vite and Express API.
+- MongoDB/Mongoose lifecycle, Zod environment validation, Helmet, restricted CORS, bounded JSON parsing and centralized errors.
+- Dockerfiles, Compose, CI and responsive operations dashboard shell.
 
-## M2 — Identity and service network registry
-- Organization registration/login with salted scrypt password hashes and eight-hour HMAC-signed bearer tokens.
-- Tenant-scoped user identity and RBAC: owner, admin, recall_manager, warranty_manager, service_network_manager, analyst and viewer.
-- Organization-scoped vehicle model catalogue with unique codes, make/model/year, trim, body style, fuel type, market and class.
-- Organization-scoped service partner registry with partner type, address, contact, capabilities, daily capacity and lifecycle status.
-- Searchable, paginated catalogue and partner endpoints; guarded partner status transitions.
-- Dashboard metrics, append-only audit history and authenticated React workspace.
+## M2 — Identity and service network
+- Organization registration/login with salted scrypt password hashes and expiring HMAC-signed access tokens.
+- Tenant-aware RBAC and organization-scoped vehicle model and service partner registries.
+- Searchable/paginated APIs, guarded lifecycle changes and append-only audit events.
+
+## M3 — VIN, recall and warranty operations
+- Organization-unique VIN registry linked to active vehicle catalogue entries; VINs are masked in audit details.
+- Defect intake and review lifecycle; confirmed defects are required before a recall campaign can be created.
+- Campaign approval before activation, controlled pause/completion/cancellation and reasoned audit decisions.
+- Warranty claim intake with tenant-bound vehicle, partner and campaign references; amount-bounded adjudication and repair/payment lifecycle.
+- Repair orders with service partner, work performed, parts used and secure evidence-reference metadata (no direct file upload).
+
+## M4 — Recall response and after-sales intelligence
+- Partner-scoped parts inventory with available/constrained/backordered readiness derived from stock.
+- Campaign-linked customer/dealer communication drafts with explicit approval and queue lifecycle; no messages are transmitted.
+- Tenant-scoped intelligence summary for VIN population, campaign, claim, repair, parts and queued communication metrics.
 
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+.
-1. Copy `.env.example` to `.env`.
-2. Set a unique high-entropy `JWT_SECRET` before using shared environments.
-3. Start MongoDB locally or run `docker compose up -d mongo`.
-4. Run `npm install` and `npm run dev`.
+Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
 ## Validation
 `npm run typecheck` · `npm test` · `npm run build`
 
-## Scope boundaries
-All M1 campaign, VIN population, repair completion and warranty metrics are illustrative. M2 delivers master data and identity only; VIN-level records, recall campaign execution, warranty adjudication, repair evidence, parts workflows, customer notifications and OEM/government feeds are future work. AutoRecall is not a certified safety system and does not replace manufacturer or regulatory review. No deployment is included.
+## Safety, privacy and integration boundaries
+VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
 
 See `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
