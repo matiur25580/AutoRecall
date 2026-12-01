@@ -1,21 +1,13 @@
-# Security baseline
+# Security baseline and M2 controls
 
-## M1 controls
-- Helmet provides baseline HTTP security headers.
-- CORS is restricted to the configured client origin.
-- JSON request bodies are capped at 1 MB.
-- Environment configuration is validated at startup; secrets must not be committed.
-- MongoDB connection errors prevent API startup.
-- Unexpected API errors return generic messages; diagnostic details remain server-side.
+- Helmet provides baseline HTTP security headers; CORS is restricted to the configured client origin; JSON request bodies are capped at 1 MB.
+- Passwords are stored as scrypt hashes with random per-password salts.
+- Access tokens are HMAC-SHA256 signed and expire after eight hours. Configure a unique high-entropy `JWT_SECRET` before using shared environments.
+- Protected API requests resolve the user from the verified token and use the persisted user's organization and role. Client-supplied organization IDs are ignored.
+- Vehicle catalogue and service partner records are organization-scoped; unique catalogue/partner codes are enforced per organization.
+- Role checks guard member administration, vehicle catalogue writes and service partner writes/status changes.
+- Audit events use immutable fields and are exposed through a read-only, role-protected endpoint.
+- Partner status transitions are constrained; closed partners cannot be reactivated.
 
-## M2 identity and tenant controls
-- Passwords use scrypt with random per-user salts; password hashes are never returned.
-- HMAC-SHA256 access tokens expire after eight hours and are verified with timing-safe signature comparison.
-- Every protected request reloads the active user and role from MongoDB; role and organization are not trusted from client input.
-- Vehicle catalogue, service partner and audit queries are constrained by the authenticated user's organization ID.
-- Vehicle catalogue and partner codes are unique within an organization; partner lifecycle changes are validated and audited.
-- Member administration is limited to owner/admin; assignable roles cannot create another owner.
-- Audit event fields are immutable at the Mongoose schema layer; no mutation API is exposed.
-
-## Production requirements still outstanding
-Use a unique high-entropy JWT_SECRET, TLS, rate limiting, structured redacted logs, request correlation, secret rotation, backup/restore validation, MFA, refresh-token rotation, password recovery, VIN/PII protection and incident response before production. No live OEM, government recall, VIN decoder or customer notification integrations are part of M2.
+## Production hardening still required
+Add refresh-token rotation/revocation, MFA/SSO, email verification and invitation acceptance, rate limiting, login abuse monitoring, strict session revocation, organization suspension enforcement, secrets management, TLS, database backup/restore tests, security review and tenant-isolation penetration tests. VINs and customer information are sensitive data; implement privacy controls, retention and access auditing before adding them in M3. This project is not a certified safety system and does not replace manufacturer or regulatory review.
