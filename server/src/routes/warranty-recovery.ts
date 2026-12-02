@@ -98,7 +98,9 @@ router.post("/warranty-recoveries", permit("owner", "admin", "warranty_manager")
   if (!claim) return fail(res, 409, "CLAIM_NOT_ELIGIBLE", "Recovery requires a paid warranty claim in your organization");
   const partner = await Partner.findOne({ _id: claim.partnerId, organizationId: req.session!.organizationId });
   if (!partner) return fail(res, 409, "PARTNER_NOT_FOUND", "The claim service partner is unavailable in your organization");
-  if (p.data.requestedAmount > Number(claim.approvedAmount)) return fail(res, 400, "AMOUNT_EXCEEDS_CLAIM", "Requested recovery cannot exceed the paid approved claim amount");\n  const claimCurrency = String(claim.currency ?? "USD").toUpperCase();\n  if (p.data.currency && p.data.currency.toUpperCase() !== claimCurrency) return fail(res, 400, "CURRENCY_MISMATCH", "Recovery currency must match the linked paid claim currency");
+  if (p.data.requestedAmount > Number(claim.approvedAmount)) return fail(res, 400, "AMOUNT_EXCEEDS_CLAIM", "Requested recovery cannot exceed the paid approved claim amount");
+  const claimCurrency = String(claim.currency ?? "USD").toUpperCase();
+  if (p.data.currency && p.data.currency.toUpperCase() !== claimCurrency) return fail(res, 400, "CURRENCY_MISMATCH", "Recovery currency must match the linked paid claim currency");
   try {
     const recovery = await Recovery.create({ ...p.data, recoveryCode: p.data.recoveryCode.toUpperCase(), claimId: claim._id, partnerId: claim.partnerId, organizationId: req.session!.organizationId, currency: claimCurrency });
     await event(req, recovery._id, "submitted", undefined, "submitted", "Recovery case created");
