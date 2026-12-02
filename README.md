@@ -36,7 +36,7 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
 - Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
 
-## Local development
+## M7 — Warranty recovery operations\n- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.\n\n## M8 — Warranty recovery cost intelligence\n- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.\n\n## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
@@ -47,4 +47,4 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 ## Safety, privacy and integration boundaries
 VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
 
-See `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
+See `docs/m7-m8-warranty-recovery-cost-intelligence.md`, `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
