@@ -66,6 +66,11 @@ const event = async (req: AuthRequest, recoveryId: mongoose.Types.ObjectId, even
   await RecoveryEvent.create({ organizationId: req.session!.organizationId, recoveryId, actorId: req.session!.userId, eventType, fromStatus, toStatus, reason, amount });
   if (Audit) await Audit.create({ organizationId: req.session!.organizationId, actorId: req.session!.userId, action: "warranty_recovery." + eventType, resourceType: "warranty_recovery", resourceId: recoveryId, details: { fromStatus, toStatus, amount, reason } });
 };
+export const isValidRecoveryApproval = (requested: number, approved: number) => Number.isFinite(requested) && Number.isFinite(approved) && approved > 0 && approved <= requested;
+export const nextRecoveryStatusAfterReceipt = (approved: number, recovered: number, receipt: number) => {
+  if (![approved, recovered, receipt].every(Number.isFinite) || receipt <= 0 || recovered < 0 || recovered + receipt > approved) return null;
+  return recovered + receipt === approved ? "recovered" : "partially_recovered";
+};
 const router = Router();
 router.use(authenticate);
 
@@ -121,7 +126,7 @@ router.patch("/warranty-recoveries/:id/decision", permit("owner", "admin", "warr
     if (from !== "submitted") return fail(res, 409, "INVALID_TRANSITION", "Only submitted recoveries can enter review");
     recovery.status = "under_review";
   } else if (p.data.action === "approve") {
-    if (from !== "under_review" || p.data.approvedAmount === undefined || p.data.approvedAmount > recovery.requestedAmount) return fail(res, 409, "INVALID_APPROVAL", "Approval requires an under-review case and an amount no greater than requested");
+    if (from !== "under_review" || p.data.approvedAmount === undefined || !isValidRecoveryApproval(recovery.requestedAmount, p.data.approvedAmount)) return fail(res, 409, "INVALID_APPROVAL", "Approval requires an under-review case and an amount no greater than requested");
     recovery.status = "approved"; recovery.approvedAmount = p.data.approvedAmount; recovery.decisionReason = p.data.reason;
   } else if (p.data.action === "reject") {
     if (!["submitted", "under_review"].includes(from)) return fail(res, 409, "INVALID_TRANSITION", "Only pending recoveries can be rejected");
