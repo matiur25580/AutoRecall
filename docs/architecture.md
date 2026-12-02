@@ -28,3 +28,8 @@ The M2 operational API is mounted at `/api/v1` in `server/src/routes/operations.
 - `GET /api/v1/dashboard`, `GET /api/v1/audit`
 
 M1 dashboard campaign, VIN population, repair completion and warranty metrics are illustrative only. M2 does not implement VIN decoding, campaign execution, warranty adjudication, customer notifications or external OEM/government feeds.
+## M7/M8 warranty recovery
+- The warranty recovery router re-verifies the signed bearer token and reloads the active user, then derives organization and role from that persisted record.
+- Recovery cases reference paid, tenant-owned warranty claims and inherit the linked claim's currency. Organization-scoped unique indexes prevent duplicate recovery codes and duplicate recovery cases for one claim.
+- Recovery transitions are reasoned and bounded by the paid claim amount. Immutable recovery events and the shared audit stream record each state change and receipt.
+- Recovery intelligence groups all monetary values by currency; it never sums unlike currencies or performs FX conversion.
