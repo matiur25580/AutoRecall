@@ -36,7 +36,16 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
 - Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
 
-## M7 — Warranty recovery operations\n- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.\n\n## M8 — Warranty recovery cost intelligence\n- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.\n\n## Local development
+## M7 — Warranty recovery operations\n- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.\n\n## M8 — Warranty recovery cost intelligence\n- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.\n\n## M9 — Recall remedy execution
+- Campaign-targeted VIN remedy register with duplicate prevention, repair submission and independent completed-repair verification.
+- Masked VIN display and audit history; no customer communication is sent.
+
+## M10 — Supplier part lot traceability
+- Register received supplier lots in quarantine, review release/block decisions, track expiry and remaining quantity.
+- Allocate only released, non-expired lot quantities to eligible partner repair orders that declare the part number.
+- Conditional stock decrement and append-only allocation records preserve traceability.
+
+## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health

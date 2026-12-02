@@ -7,4 +7,7 @@
 - **M5 — Campaign effectiveness intelligence:** explainable campaign response scores from confirmed-defect targeting, eligible active VINs, linked claims, repair completion and approved communication workflow signals. Missing signals are reweighted; no-data campaigns remain unscored.
 - **M6 — Service partner performance intelligence:** explainable partner scores from repair completion, claim resolution, reopened repairs and parts availability, with explicit partial/no-data coverage.\n- **M7 — Warranty recovery operations:** paid-claim-linked manufacturer/supplier recovery cases, approval limits, partial receipts, append-only event history and tenant-scoped decisions.\n- **M8 — Recovery cost intelligence:** recovery exposure and realization metrics grouped by currency, with explainable coverage and no cross-currency aggregation.
 
+- **M9 — VIN-level recall remedy execution:** campaign-targeted remedy register, repair submission and independent completion verification.
+- **M10 — Supplier part lot traceability:** quarantine/release/block decisions, batch provenance, expiry control and repair-linked stock allocation ledger.
+
 All VIN, claim, repair, defect, campaign, parts and communication records are tenant-scoped from the authenticated database user. Customer communications are metadata/queue workflows only: this release does not send email/SMS, contact owners, query OEM/government feeds, decode VINs, control vehicles or certify safety outcomes. Manufacturer and qualified regulatory review remains mandatory.
