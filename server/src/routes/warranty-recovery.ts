@@ -120,7 +120,8 @@ router.get("/warranty-recoveries/:id/events", asyncRoute(async (req, res) => {
   res.json({ data });
 }));
 router.patch("/warranty-recoveries/:id/decision", permit("owner", "admin", "warranty_manager"), asyncRoute(async (req, res) => {
-  if (!oid(req.params.id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
+  const id = routeParam(req.params.id);
+  if (!oid(id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
   const p = z.object({ action: z.enum(["start_review", "approve", "reject", "record_recovery"]), reason: z.string().trim().min(8).max(1000), approvedAmount: z.number().positive().max(10000000).optional(), recoveredAmount: z.number().positive().max(10000000).optional() }).safeParse(req.body);
   if (!p.success) return fail(res, 400, "VALIDATION_ERROR", "A valid recovery action, reason and amount are required");
   const recovery = await Recovery.findOne({ _id: id, organizationId: req.session!.organizationId });
