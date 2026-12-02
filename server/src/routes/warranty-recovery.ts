@@ -134,12 +134,14 @@ router.patch("/warranty-recoveries/:id/decision", permit("owner", "admin", "warr
 // M8 — explainable, tenant-scoped recovery performance and outstanding exposure.
 router.get("/intelligence/warranty-recovery", asyncRoute(async (req, res) => {
   const organizationId = new mongoose.Types.ObjectId(req.session!.organizationId);
-  const [summary, byStatus, recent] = await Promise.all([
-    Recovery.aggregate([{ $match: { organizationId } }, { $group: { _id: null, cases: { $sum: 1 }, requested: { $sum: "$requestedAmount" }, approved: { $sum: "$approvedAmount" }, recovered: { $sum: "$recoveredAmount" }, open: { $sum: { $cond: [{ $in: ["$status", ["submitted", "under_review", "approved", "partially_recovered"]] }, 1, 0] } }, rejected: { $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] } } } }]),
-    Recovery.aggregate([{ $match: { organizationId } }, { $group: { _id: "$status", count: { $sum: 1 }, requested: { $sum: "$requestedAmount" }, recovered: { $sum: "$recoveredAmount" } } }, { $sort: { _id: 1 } }]),
-    Recovery.find({ organizationId }).sort({ updatedAt: -1 }).limit(10).select("recoveryCode counterparty basis status currency requestedAmount approvedAmount recoveredAmount updatedAt").lean()
+  const [summary, byCurrency, byStatus, recent] = await Promise.all([
+    Recovery.aggregate([{ $match: { organizationId } }, { $group: { _id: null, cases: { $sum: 1 }, open: { $sum: { $cond: [{ $in: ["$status", ["submitted", "under_review", "approved", "partially_recovered"]] }, 1, 0] } }, rejected: { $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] } } } }]),
+    Recovery.aggregate([{ $match: { organizationId } }, { $group: { _id: "$currency", cases: { $sum: 1 }, requested: { $sum: "$requestedAmount" }, approved: { $sum: "$approvedAmount" }, recovered: { $sum: "$recoveredAmount" } } }, { $sort: { _id: 1 } }]),
+    Recovery.aggregate([{ $match: { organizationId } }, { $group: { _id: "$status", count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
+    Recovery.find({ organizationId }).sort({ updatedAt: -1 }).limit(10).select("recoveryCode claimId counterparty basis status currency requestedAmount approvedAmount recoveredAmount updatedAt").lean()
   ]);
-  const s = summary[0] ?? { cases: 0, requested: 0, approved: 0, recovered: 0, open: 0, rejected: 0 };
-  res.json({ metrics: { ...s, outstandingApproved: Math.max(0, s.approved - s.recovered), recoveryRate: s.approved > 0 ? Math.round(s.recovered / s.approved * 100) : null, coverage: s.cases ? "recorded_cases" : "no_data" }, byStatus, recent });
+  const counts = summary[0] ?? { cases: 0, open: 0, rejected: 0 };
+  const currencyBreakdown = byCurrency.map((item: { _id: string; cases: number; requested: number; approved: number; recovered: number }) => ({ currency: item._id, cases: item.cases, requested: item.requested, approved: item.approved, recovered: item.recovered, outstandingApproved: Math.max(0, item.approved - item.recovered), recoveryRate: item.approved > 0 ? Math.round(item.recovered / item.approved * 100) : null }));
+  res.json({ metrics: { ...counts, coverage: counts.cases ? "recorded_cases" : "no_data" }, byCurrency: currencyBreakdown, byStatus, recent });
 }));
 export const warrantyRecoveryRouter = router;
