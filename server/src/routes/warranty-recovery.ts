@@ -62,6 +62,7 @@ const authenticate = asyncRoute(async (req, res, next) => {
 });
 const permit = (...roles: Role[]) => (req: AuthRequest, res: Response, next: NextFunction) => req.session && roles.includes(req.session.role) ? next() : fail(res, 403, "FORBIDDEN", "Your role cannot perform this action");
 const oid = (value: string) => mongoose.isValidObjectId(value);
+const routeParam = (value: string | string[] | undefined) => Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 const event = async (req: AuthRequest, recoveryId: mongoose.Types.ObjectId, eventType: string, fromStatus: string | undefined, toStatus: string, reason: string, amount?: number) => {
   await RecoveryEvent.create({ organizationId: req.session!.organizationId, recoveryId, actorId: req.session!.userId, eventType, fromStatus, toStatus, reason, amount });
   if (Audit) await Audit.create({ organizationId: req.session!.organizationId, actorId: req.session!.userId, action: "warranty_recovery." + eventType, resourceType: "warranty_recovery", resourceId: recoveryId, details: { fromStatus, toStatus, amount, reason } });
@@ -111,7 +112,7 @@ router.post("/warranty-recoveries", permit("owner", "admin", "warranty_manager")
   }
 }));
 router.get("/warranty-recoveries/:id/events", asyncRoute(async (req, res) => {
-  if (!oid(req.params.id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
+  const id = routeParam(req.params.id);\n  if (!oid(id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
   const recovery = await Recovery.findOne({ _id: req.params.id, organizationId: req.session!.organizationId }).select("_id");
   if (!recovery) return fail(res, 404, "NOT_FOUND", "Warranty recovery not found");
   const data = await RecoveryEvent.find({ recoveryId: recovery._id, organizationId: req.session!.organizationId }).sort({ at: 1 }).lean();
@@ -121,7 +122,7 @@ router.patch("/warranty-recoveries/:id/decision", permit("owner", "admin", "warr
   if (!oid(req.params.id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
   const p = z.object({ action: z.enum(["start_review", "approve", "reject", "record_recovery"]), reason: z.string().trim().min(8).max(1000), approvedAmount: z.number().positive().max(10000000).optional(), recoveredAmount: z.number().positive().max(10000000).optional() }).safeParse(req.body);
   if (!p.success) return fail(res, 400, "VALIDATION_ERROR", "A valid recovery action, reason and amount are required");
-  const recovery = await Recovery.findOne({ _id: req.params.id, organizationId: req.session!.organizationId });
+  const recovery = await Recovery.findOne({ _id: id, organizationId: req.session!.organizationId });
   if (!recovery) return fail(res, 404, "NOT_FOUND", "Warranty recovery not found");
   const from = recovery.status as string;
   if (p.data.action === "start_review") {
