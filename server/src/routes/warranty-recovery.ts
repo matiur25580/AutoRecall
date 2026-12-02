@@ -112,7 +112,8 @@ router.post("/warranty-recoveries", permit("owner", "admin", "warranty_manager")
   }
 }));
 router.get("/warranty-recoveries/:id/events", asyncRoute(async (req, res) => {
-  const id = routeParam(req.params.id);\n  if (!oid(id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
+  const id = routeParam(req.params.id);
+  if (!oid(id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
   const recovery = await Recovery.findOne({ _id: req.params.id, organizationId: req.session!.organizationId }).select("_id");
   if (!recovery) return fail(res, 404, "NOT_FOUND", "Warranty recovery not found");
   const data = await RecoveryEvent.find({ recoveryId: recovery._id, organizationId: req.session!.organizationId }).sort({ at: 1 }).lean();
