@@ -11,3 +11,8 @@
 
 ## Production hardening still required
 Add refresh-token rotation/revocation, MFA/SSO, email verification and invitations, rate limiting, login abuse monitoring, organization suspension enforcement, managed secrets, TLS, backup/restore tests, privacy retention workflows, access auditing and independent tenant-isolation/security review. Encrypt sensitive VIN/owner data at rest and in transit in deployed environments. Validate recall eligibility and all safety decisions with the vehicle manufacturer and qualified regulatory/legal personnel.
+## M7/M8 warranty recovery controls
+- Recovery creation resolves paid claims and their partners by authenticated organization; request bodies cannot choose tenant or partner IDs.
+- Recovery currency is inherited from the linked claim. Requested/approved/received amounts are bounded; each receipt is capped at the remaining approved amount.
+- Recovery event records are append-only and tenant-filtered on reads. All decisions require a reason and role authorization.
+- Monetary intelligence is grouped by currency; no implicit conversion or cross-currency totals are produced.
