@@ -84,7 +84,7 @@ router.post("/warranty-recoveries", permit("owner", "admin", "warranty_manager")
     claimId: z.string().refine(oid), counterparty: z.string().trim().min(2).max(160),
     basis: z.enum(["manufacturer_warranty", "supplier_recovery", "goodwill_contribution", "other"]),
     description: z.string().trim().min(10).max(2000), requestedAmount: z.number().positive().max(10000000),
-    currency: z.string().trim().length(3).default("USD"),
+    currency: z.string().trim().length(3).optional(),
     evidence: z.array(z.object({ kind: z.enum(["invoice_reference", "credit_note_reference", "correspondence_reference", "other_reference"]), reference: z.string().trim().min(1).max(500), description: z.string().max(300).default("") })).max(20).default([])
   }).safeParse(req.body);
   if (!p.success) return fail(res, 400, "VALIDATION_ERROR", "Warranty recovery details are invalid");
@@ -93,15 +93,22 @@ router.post("/warranty-recoveries", permit("owner", "admin", "warranty_manager")
   if (!claim) return fail(res, 409, "CLAIM_NOT_ELIGIBLE", "Recovery requires a paid warranty claim in your organization");
   const partner = await Partner.findOne({ _id: claim.partnerId, organizationId: req.session!.organizationId });
   if (!partner) return fail(res, 409, "PARTNER_NOT_FOUND", "The claim service partner is unavailable in your organization");
-  if (p.data.requestedAmount > Number(claim.approvedAmount)) return fail(res, 400, "AMOUNT_EXCEEDS_CLAIM", "Requested recovery cannot exceed the paid approved claim amount");
+  if (p.data.requestedAmount > Number(claim.approvedAmount)) return fail(res, 400, "AMOUNT_EXCEEDS_CLAIM", "Requested recovery cannot exceed the paid approved claim amount");\n  const claimCurrency = String(claim.currency ?? "USD").toUpperCase();\n  if (p.data.currency && p.data.currency.toUpperCase() !== claimCurrency) return fail(res, 400, "CURRENCY_MISMATCH", "Recovery currency must match the linked paid claim currency");
   try {
-    const recovery = await Recovery.create({ ...p.data, recoveryCode: p.data.recoveryCode.toUpperCase(), claimId: claim._id, partnerId: claim.partnerId, organizationId: req.session!.organizationId, currency: p.data.currency.toUpperCase() });
+    const recovery = await Recovery.create({ ...p.data, recoveryCode: p.data.recoveryCode.toUpperCase(), claimId: claim._id, partnerId: claim.partnerId, organizationId: req.session!.organizationId, currency: claimCurrency });
     await event(req, recovery._id, "submitted", undefined, "submitted", "Recovery case created");
     res.status(201).json({ data: recovery });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && (error as { code?: number }).code === 11000) return fail(res, 409, "RECOVERY_EXISTS", "A recovery already exists for this claim or recovery code");
     throw error;
   }
+}));
+router.get("/warranty-recoveries/:id/events", asyncRoute(async (req, res) => {
+  if (!oid(req.params.id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
+  const recovery = await Recovery.findOne({ _id: req.params.id, organizationId: req.session!.organizationId }).select("_id");
+  if (!recovery) return fail(res, 404, "NOT_FOUND", "Warranty recovery not found");
+  const data = await RecoveryEvent.find({ recoveryId: recovery._id, organizationId: req.session!.organizationId }).sort({ at: 1 }).lean();
+  res.json({ data });
 }));
 router.patch("/warranty-recoveries/:id/decision", permit("owner", "admin", "warranty_manager"), asyncRoute(async (req, res) => {
   if (!oid(req.params.id)) return fail(res, 400, "INVALID_ID", "Recovery identifier is invalid");
