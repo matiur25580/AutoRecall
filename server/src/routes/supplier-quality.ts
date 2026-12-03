@@ -4,6 +4,7 @@ import mongoose,{Schema} from "mongoose";
 import {z} from "zod";
 import {env} from "../config/env.js";
 import {canReviewSupplierResponse,canSubmitSupplierResponse,isValidContainment} from "../supplier-quality.js";
+import {supplierQualityDaysOverdue,supplierQualityDueSoonThrough} from "../supplier-quality-oversight.js";
 type Role="owner"|"admin"|"recall_manager"|"warranty_manager"|"service_network_manager"|"analyst"|"viewer";
 type AuthRequest=Request&{session?:{userId:string;organizationId:string;role:Role}};
 const model=<T>(name:string,schema:Schema<T>)=>(mongoose.models[name] as mongoose.Model<T>|undefined)||mongoose.model<T>(name,schema);
@@ -24,14 +25,14 @@ router.post("/supplier-corrective-actions/:id/response",permit,asyncRoute(async(
 router.patch("/supplier-corrective-actions/:id/decision",permit,asyncRoute(async(req,res)=>{const p=z.object({decision:z.enum(["verified","rework_required"]),note:z.string().trim().min(12).max(1000)}).safeParse(req.body);if(!p.success)return fail(res,400,"VALIDATION_ERROR","Decision and reason are required");const org=req.session!.organizationId,item=await Case.findOne({_id:req.params.id,organizationId:org});if(!item)return fail(res,404,"CASE_NOT_FOUND","Corrective action not found");if(String(item.response?.submittedBy)===req.session!.userId||String(item.requestedBy)===req.session!.userId)return fail(res,403,"SEGREGATION_OF_DUTIES","Requester or response author cannot verify the response");if(!canReviewSupplierResponse(item.status,p.data.decision))return fail(res,409,"INVALID_TRANSITION","Only submitted responses can be verified or returned for rework");const updated=await Case.findOneAndUpdate({_id:item._id,organizationId:org,status:"response_submitted",requestedBy:{$ne:req.session!.userId},"response.submittedBy":{$ne:req.session!.userId}},{$set:{status:p.data.decision,review:{decision:p.data.decision,note:p.data.note,reviewedBy:req.session!.userId,reviewedAt:new Date()}},$push:{events:{status:p.data.decision,note:p.data.note,actorId:req.session!.userId,at:new Date()}}},{new:true,runValidators:true});if(!updated)return fail(res,409,"CONCURRENT_UPDATE","Case changed or separation-of-duties rule failed");await audit(req,"supplier_corrective_action."+p.data.decision,item._id,{caseCode:item.caseCode,decision:p.data.decision});res.json({data:updated});}));
 
 router.get("/supplier-quality-oversight",asyncRoute(async(req,res)=>{
- const org=req.session!.organizationId,now=new Date(),dueSoonThrough=new Date(now.getTime()+7*24*60*60*1000);
+ const org=req.session!.organizationId,now=new Date(),dueSoonThrough=supplierQualityDueSoonThrough(now);
  const active={organizationId:org,status:{$in:["open","rework_required"]}};
  const [total,open,responseSubmitted,verified,reworkRequired,closed,overdue,dueSoon,criticalOpen,overdueCases]=await Promise.all([
   Case.countDocuments({organizationId:org}),Case.countDocuments({...active,status:"open"}),Case.countDocuments({organizationId:org,status:"response_submitted"}),Case.countDocuments({organizationId:org,status:"verified"}),Case.countDocuments({organizationId:org,status:"rework_required"}),Case.countDocuments({organizationId:org,status:"closed"}),
   Case.countDocuments({...active,dueAt:{$lt:now}}),Case.countDocuments({...active,dueAt:{$gte:now,$lte:dueSoonThrough}}),Case.countDocuments({...active,severity:"critical"}),
   Case.find({...active,dueAt:{$lt:now}}).sort({dueAt:1,_id:1}).limit(50).select("caseCode lotCode partNumber partnerCode title severity dueAt status assignedTo").lean()
  ]);
- res.json({asOf:now.toISOString(),dueSoonThrough:dueSoonThrough.toISOString(),metrics:{total,open,responseSubmitted,verified,reworkRequired,closed,overdue,dueSoon,criticalOpen,coverage:total===0?"no_data":"recorded"},overdueCases:overdueCases.map(item=>({...item,daysOverdue:Math.max(0,Math.floor((now.getTime()-new Date(item.dueAt).getTime())/86400000))}))});
+ res.json({asOf:now.toISOString(),dueSoonThrough:dueSoonThrough.toISOString(),metrics:{total,open,responseSubmitted,verified,reworkRequired,closed,overdue,dueSoon,criticalOpen,coverage:total===0?"no_data":"recorded"},overdueCases:overdueCases.map(item=>({...item,daysOverdue:supplierQualityDaysOverdue(item.dueAt,now)}))});
 }));
 
 export const supplierQualityRouter=router;
