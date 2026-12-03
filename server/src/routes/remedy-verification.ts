@@ -54,7 +54,7 @@ const snapshot=async(orgId:string,campaignId:string)=>{
 };
 router.get("/campaigns/:id/remedy-verification/reconciliation",asyncRoute(async(req,res)=>{
  if(!oid(param(req.params.id)))return fail(res,400,"INVALID_ID","Campaign id is invalid");
- const data=await snapshot(req.session!.organizationId,param(req.params.id));if("error"in data)return fail(res,data.error==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,data.error,data.error==="TARGET_POPULATION_TOO_LARGE"?"Target population exceeds the 10,000 VIN reconciliation limit":"Active campaign or confirmed defect not found");
+ const data=await snapshot(req.session!.organizationId,param(req.params.id));if("error"in data){const code=data.error??"RECONCILIATION_FAILED";return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,code==="TARGET_POPULATION_TOO_LARGE"?"Target population exceeds the 10,000 VIN reconciliation limit":"Active campaign or confirmed defect not found");}
  const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).lean();
  const verified=cases.filter(x=>x.outcome==="verified").length,rejected=cases.filter(x=>x.outcome==="rejected").length,followUpRequired=cases.filter(x=>x.outcome==="follow_up_required").length;
  const repairSubmitted=cases.filter(x=>x.repairId).length,unresolved=data.eligible.length-verified-rejected;
@@ -74,7 +74,7 @@ router.post("/campaigns/:id/remedy-verification/reconcile",permit("owner","admin
   try{const item=await RemedyVerification.create({organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:data.campaign.campaignCode,vehicleId:vehicle._id,vinMasked:"•••••••••••"+String(vehicle.vin).slice(-6),remedyId:remedy?._id??null,remedyCode:remedy?.remedyCode??"",repairId:repair?._id??null,repairOrder:repair?.repairOrder??"",repairStatus:repair?.status??"",repairEvidence:evidence,sourceUpdatedAt:repair?.updatedAt??null,submittedBy:remedy?.createdBy??null,outcome});created.push(item);}catch(error){if(!(error&&typeof error==="object"&&"code"in error&&(error as {code?:number}).code===11000))throw error;}
  }
  const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).lean();
- const counts={...calculateRemedyCloseoutCounts(data.eligible.length,cases),excluded:data.excludedReasons.reduce((n,x)=>n+x.count,0)};
+ const counts={...calculateRemedyCloseoutCounts(data.eligible.length,cases as unknown as Array<{outcome?:string;repairId?:unknown}>),excluded:data.excludedReasons.reduce((n,x)=>n+x.count,0)};
  const previous=await CampaignReconciliation.findOne({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).sort({snapshotVersion:-1}).select("snapshotVersion");
  const reconciliation=await CampaignReconciliation.create({organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:data.campaign.campaignCode,snapshotVersion:(previous?.snapshotVersion??0)+1,...counts,excludedReasons:data.excludedReasons,createdBy:req.session!.userId,createdAt:new Date()});
  await Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"campaign.remedy_reconciled",resourceType:"campaign_reconciliation",resourceId:reconciliation._id,details:{campaignCode:data.campaign.campaignCode,...counts,snapshotVersion:reconciliation.snapshotVersion},at:new Date()});
@@ -112,7 +112,7 @@ router.post("/campaigns/:id/closeout/approve",permit("owner","admin","recall_man
  const exceptionReason=p.data.exceptionReason??"",exceptionRequired=unresolved>0||followUp>0;
  if(exceptionRequired&&!["owner","admin"].includes(req.session!.role))return fail(res,403,"CLOSEOUT_EXCEPTION_ROLE_REQUIRED","Only organization owners or admins may approve an exception closeout");
  if(!canApproveCampaignCloseout({unresolved,followUpRequired:followUp},exceptionReason))return fail(res,409,"CLOSEOUT_BLOCKED","Unresolved or follow-up-required cases remain; an authorized documented exception of at least 40 characters is required");
- const fresh=await snapshot(req.session!.organizationId,String(campaign._id));if("error"in fresh)return fail(res,409,fresh.error,"Campaign population could not be reconciled");
+ const fresh=await snapshot(req.session!.organizationId,String(campaign._id));if("error"in fresh)return fail(res,409,fresh.error??"RECONCILIATION_FAILED","Campaign population could not be reconciled");
  if(fresh.eligible.length!==latest.eligible)return fail(res,409,"POPULATION_CHANGED","Campaign target population changed; run a new reconciliation");
  const verifiedCases=cases.filter(x=>x.outcome==="verified");
  for(const item of verifiedCases){const repair=await Repair.findOne({_id:item.repairId,organizationId:req.session!.organizationId,campaignId:campaign._id,vehicleId:item.vehicleId});if(!repair||repair.status!=="completed"||repair.repairOrder!==item.repairOrder||JSON.stringify(repair.evidence??[])!==JSON.stringify(item.repairEvidence)||new Date(repair.updatedAt).getTime()!==new Date(item.sourceUpdatedAt??0).getTime())return fail(res,409,"VERIFIED_SOURCE_CHANGED","A verified repair or evidence record changed; rerun reconciliation and review");}
