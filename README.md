@@ -62,3 +62,43 @@ Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: ht
 VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
 
 See `docs/m7-m8-warranty-recovery-cost-intelligence.md`, `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
+
+---
+
+## Product brief and intended users
+AutoRecall supports automotive manufacturers, importers, dealer groups, authorized service networks, warranty administrators, parts teams, quality leaders and after-sales operations. It coordinates defect review, recall campaign governance, VIN-level remedy execution, warranty claims, repair orders, supplier lot traceability and recovery intelligence.
+
+## Enterprise capability map
+- Tenant-scoped vehicle catalogue, masked VIN registry and service partner directory.
+- Defect intake, confirmed-defect gate and approved recall campaign lifecycle.
+- VIN-level remedy execution with independent repair verification.
+- Warranty claim adjudication, repair orders and evidence-reference metadata.
+- Partner parts readiness, supplier lot quarantine/release and allocation traceability.
+- Campaign/partner performance indicators and currency-separated warranty recovery reporting.
+
+## Architecture and quality
+React/TypeScript/Vite, Express/TypeScript and MongoDB/Mongoose with tenant-aware authorization and validated API boundaries. Preserve masked identifiers, amount limits, guarded campaign states, independent verification and append-only inventory/recovery events. Run typecheck, tests and build; verify CI independently.
+
+## Safety, privacy and integration boundaries
+VIN and owner references are sensitive; use least privilege, retention controls and legal/privacy review. Message drafts are not transmitted. No OEM/government feed, VIN decoder, vehicle-control integration, payment settlement or regulatory certification is implied. Performance scores are descriptive operational signals, not independent quality assurance or contractual certification. Manufacturer/regulator decisions remain authoritative.
+
+## Illustrative dashboard gallery
+These 12 vertically arranged panels are **illustrative mockups** with fictional VINs, campaigns and amounts. They are not production captures or live OEM/vehicle data.
+
+![AutoRecall twelve illustrative dashboard screens](docs/assets/dashboard-gallery.svg)
+
+1. **Recall operations command center** — Campaign status, affected population and open remedy actions.
+2. **Vehicle and VIN registry** — Masked VIN lookup, vehicle model and service network linkage.
+3. **Defect intake and triage** — Reported defect evidence, severity and confirmed review.
+4. **Campaign approval workspace** — Approval, activation, pause and completion lifecycle.
+5. **Recall remedy execution** — VIN-targeted remedy records and independent repair verification.
+6. **Warranty claim adjudication** — Claim intake, amount limits, decisions and payment lifecycle.
+7. **Repair order management** — Partner assignment, work performed, parts and evidence references.
+8. **Service partner performance** — Descriptive repair completion, claim resolution and quality signals.
+9. **Parts inventory readiness** — Available, constrained and backordered partner stock.
+10. **Supplier lot traceability** — Quarantined/released lots, expiry and repair-order allocation.
+11. **Warranty recovery intelligence** — Recovery exposure, realized amount and currency-separated rates.
+12. **Customer and dealer communication drafts** — Approved message drafts and queue state; no transmission.
+
+## Roadmap and production readiness
+Existing milestone sections remain the implementation source of truth. Future candidates include OEM/dealer integrations, approved customer notification delivery, secure evidence storage, advanced parts forecasting, observability, resilience testing and independent automotive safety/privacy review. These are not claimed as implemented.
