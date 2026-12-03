@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 type Row=Record<string,any>;
 export default function RecallExecutionWorkspace({token,role}:{token:string;role:string}){
- const [remedies,setRemedies]=useState<Row[]>([]),[lots,setLots]=useState<Row[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);\n const [campaignId,setCampaignId]=useState(""),[closeout,setCloseout]=useState<Row|null>(null),[verificationCases,setVerificationCases]=useState<Row[]>([]),[reviewReason,setReviewReason]=useState<Record<string,string>>({}),[exceptionReason,setExceptionReason]=useState("");
+ const [remedies,setRemedies]=useState<Row[]>([]),[lots,setLots]=useState<Row[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ const [campaignId,setCampaignId]=useState(""),[closeout,setCloseout]=useState<Row|null>(null),[verificationCases,setVerificationCases]=useState<Row[]>([]),[reviewReason,setReviewReason]=useState<Record<string,string>>({}),[exceptionReason,setExceptionReason]=useState("");
  const [remedy,setRemedy]=useState({remedyCode:"",campaignId:"",vehicleId:"",ownerContactReference:"",dueAt:""});
  const [lot,setLot]=useState({lotCode:"",partId:"",supplierReference:"",receivedAt:new Date().toISOString().slice(0,10),expiresAt:"",receivedQuantity:""});
  const [allocation,setAllocation]=useState({lotId:"",repairId:"",quantity:"",reason:""});
