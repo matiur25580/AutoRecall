@@ -45,6 +45,11 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Allocate only released, non-expired lot quantities to eligible partner repair orders that declare the part number.
 - Conditional stock decrement and append-only allocation records preserve traceability.
 
+## M11 — Supplier quality corrective action governance
+- Open tenant-scoped corrective action cases against supplier part lots with severity, due date and an active internal assignee.
+- Capture containment actions, response summaries and secure evidence references; require independent verification or rework.
+- Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
+
 ## Local development
 Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
 
