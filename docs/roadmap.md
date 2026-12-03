@@ -10,5 +10,6 @@
 - **M9 — VIN-level recall remedy execution:** campaign-targeted remedy register, repair submission and independent completion verification.
 - **M10 — Supplier part lot traceability:** quarantine/release/block decisions, batch provenance, expiry control and repair-linked stock allocation ledger.
 - **M11 — Supplier quality corrective action governance:** lot-linked supplier quality cases, containment response, evidence references, independent verification/rework and append-only audit.
+- **M12 — Supplier quality oversight intelligence:** tenant-scoped lifecycle and due-date oversight, fixed seven-day due-soon exposure, oldest overdue case visibility, and bounded read-only operational summaries.
 
 All VIN, claim, repair, defect, campaign, parts and communication records are tenant-scoped from the authenticated database user. Customer communications are metadata/queue workflows only: this release does not send email/SMS, contact owners, query OEM/government feeds, decode VINs, control vehicles or certify safety outcomes. Manufacturer and qualified regulatory review remains mandatory.
