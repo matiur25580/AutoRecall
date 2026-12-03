@@ -16,3 +16,11 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Recovery currency is inherited from the linked claim. Requested/approved/received amounts are bounded; each receipt is capped at the remaining approved amount.
 - Recovery event records are append-only and tenant-filtered on reads. All decisions require a reason and role authorization.
 - Monetary intelligence is grouped by currency; no implicit conversion or cross-currency totals are produced.
+
+
+## M13 remedy verification and closeout controls
+- Campaign target VIN population is derived server-side from the same-tenant confirmed defect and campaign scope; request bodies cannot choose the tenant or eligible VIN population.
+- Reconciliation snapshots and VIN-level verification cases are tenant-scoped. Target population is bounded to 10,000 VINs per reconciliation; inactive matching VINs are counted as excluded with reason.
+- Verification requires a completed repair order linked to the exact campaign and VIN, plus typed evidence metadata. The repair submitter cannot verify their own case.
+- Decisions require rationale and expected case version; source repair/evidence drift and concurrent decisions are rejected. Decision metadata is audit logged.
+- Campaign lifecycle completion requires an approved internal closeout. Unresolved/follow-up exceptions require owner/admin authority and a documented rationale; internal closeout is not regulatory or manufacturer safety certification.
