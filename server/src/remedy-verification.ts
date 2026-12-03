@@ -1,6 +1,6 @@
 export type RemedyOutcome="unresolved"|"pending_review"|"verified"|"rejected"|"follow_up_required";
 export type CloseoutCase={outcome:RemedyOutcome;repairId?:unknown};
-export const calculateRemedyCloseoutCounts=(eligible:number,cases:CloseoutCase[])=>{
+export const calculateRemedyCloseoutCounts=(eligible:number,cases:Array<{outcome?:string;repairId?:unknown}>)=>{
  const verified=cases.filter(item=>item.outcome==="verified").length;
  const rejected=cases.filter(item=>item.outcome==="rejected").length;
  const followUpRequired=cases.filter(item=>item.outcome==="follow_up_required").length;
