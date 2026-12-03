@@ -58,7 +58,7 @@ const Communication = model("AutoRecallCommunication", new Schema({
  status:{type:String,enum:["draft","approved","queued","sent","failed","cancelled"],default:"draft"},approvedBy:{type:Schema.Types.ObjectId},approvedAt:{type:Date},sentAt:{type:Date},providerReference:{type:String,default:""}
 },{timestamps:true}).index({organizationId:1,campaignId:1,status:1}));
 const Audit = mongoose.models.AutoRecallAudit as mongoose.Model<any>;
-const CampaignCloseout = model("AutoRecallCampaignCloseout",new Schema({organizationId:Schema.Types.ObjectId,campaignId:Schema.Types.ObjectId,status:String}));
+const CampaignCloseout = model("AutoRecallCampaignCloseout",new Schema({organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true},campaignId:{type:Schema.Types.ObjectId,required:true,immutable:true},campaignCode:{type:String,required:true},reconciliationId:{type:Schema.Types.ObjectId,required:true},status:{type:String,enum:["approved"],required:true},exceptionApproved:{type:Boolean,default:false},exceptionReason:{type:String,default:""},approvedBy:{type:Schema.Types.ObjectId,required:true},approvedAt:{type:Date,required:true}},{versionKey:false}).index({organizationId:1,campaignId:1},{unique:true}));
 const fail=(res:Response,status:number,code:string,message:string)=>res.status(status).json({error:{code,message}});
 const asyncRoute=(fn:(req:AuthRequest,res:Response,next:NextFunction)=>Promise<unknown>)=>(req:Request,res:Response,next:NextFunction)=>{void fn(req as AuthRequest,res,next).catch(next);};
 const authenticate=asyncRoute(async(req,res,next)=>{
