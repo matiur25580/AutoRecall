@@ -37,7 +37,7 @@ const snapshot=async(orgId:string,campaignId:string)=>{
  const campaign=await Campaign.findOne({_id:campaignId,organizationId:orgId,status:"active"});if(!campaign)return {error:"ACTIVE_CAMPAIGN_NOT_FOUND" as const};
  const defect=await Defect.findOne({_id:campaign.defectId,organizationId:orgId});if(!defect)return {error:"CAMPAIGN_DEFECT_NOT_FOUND" as const};
  const years=campaign.modelYears?.length?campaign.modelYears:defect.modelYears??[],markets=campaign.markets?.length?campaign.markets:defect.markets??[];
- const filter:Record<string,unknown>={organizationId:orgId,make:new RegExp("^"+String(defect.affectedMake).replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&")+"$","i"),model:new RegExp("^"+String(defect.affectedModel).replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&")+"$","i")};
+ const filter:Record<string,unknown>={organizationId:orgId,make:defect.affectedMake,model:defect.affectedModel};
  if(years.length)filter.modelYear={$in:years};if(markets.length)filter.market={$in:markets};
  const vehicles=await Vehicle.find(filter).select("_id vin status").sort({_id:1}).limit(10001).lean();
  if(vehicles.length>10000)return {error:"TARGET_POPULATION_TOO_LARGE" as const};
