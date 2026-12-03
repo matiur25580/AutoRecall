@@ -108,7 +108,8 @@ router.post("/campaigns/:id/closeout/approve",permit("owner","admin","recall_man
  const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:campaign._id}).lean();
  const verified=cases.filter(x=>x.outcome==="verified").length,rejected=cases.filter(x=>x.outcome==="rejected").length;
  const unresolved=latest.eligible-verified-rejected,followUp=cases.filter(x=>x.outcome==="follow_up_required").length;
- const exceptionReason=p.data.exceptionReason??"",exceptionRequired=unresolved>0||followUp>0;\n if(exceptionRequired&&!["owner","admin"].includes(req.session!.role))return fail(res,403,"CLOSEOUT_EXCEPTION_ROLE_REQUIRED","Only organization owners or admins may approve an exception closeout");
+ const exceptionReason=p.data.exceptionReason??"",exceptionRequired=unresolved>0||followUp>0;
+ if(exceptionRequired&&!["owner","admin"].includes(req.session!.role))return fail(res,403,"CLOSEOUT_EXCEPTION_ROLE_REQUIRED","Only organization owners or admins may approve an exception closeout");
  if(!canApproveCampaignCloseout({unresolved,followUpRequired:followUp},exceptionReason))return fail(res,409,"CLOSEOUT_BLOCKED","Unresolved or follow-up-required cases remain; an authorized documented exception of at least 40 characters is required");
  const fresh=await snapshot(req.session!.organizationId,String(campaign._id));if("error"in fresh)return fail(res,409,fresh.error,"Campaign population could not be reconciled");
  if(fresh.eligible.length!==latest.eligible)return fail(res,409,"POPULATION_CHANGED","Campaign target population changed; run a new reconciliation");
