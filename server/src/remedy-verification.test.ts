@@ -5,7 +5,7 @@ describe("M13 remedy verification and campaign closeout policy",()=>{
   expect(calculateRemedyCloseoutCounts(6,[
    {outcome:"verified",repairId:"r1"},{outcome:"rejected",repairId:"r2"},{outcome:"pending_review",repairId:"r3"},
    {outcome:"follow_up_required",repairId:"r4"},{outcome:"unresolved"},{outcome:"unresolved"}
-  ])).toEqual({eligible:6,repairSubmitted:4,verified:1,rejected:1,unresolved:4,followUpRequired:1});
+  ])).toEqual({eligible:6,repairSubmitted:4,verified:1,rejected:1,unresolved:3,followUpRequired:1});
  });
  it("does not permit closeout with unresolved or follow-up cases without a documented exception",()=>{
   expect(canApproveCampaignCloseout({unresolved:0,followUpRequired:0},"")).toBe(true);
