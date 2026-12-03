@@ -57,7 +57,7 @@ router.get("/campaigns/:id/remedy-verification/reconciliation",asyncRoute(async(
  const data=await snapshot(req.session!.organizationId,param(req.params.id));if("error"in data){const code=data.error??"RECONCILIATION_FAILED";return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,code==="TARGET_POPULATION_TOO_LARGE"?"Target population exceeds the 10,000 VIN reconciliation limit":"Active campaign or confirmed defect not found");}
  const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).lean();
  const counts=calculateRemedyCloseoutCounts(data.eligible.length,cases as unknown as Array<{outcome?:string;repairId?:unknown}>);
- const {verified,rejected,unresolved,followUpRequired}=counts;
+ const {repairSubmitted,verified,rejected,unresolved,followUpRequired}=counts;
  res.json({data:{campaignCode:data.campaign.campaignCode,eligible:data.eligible.length,repairSubmitted,verified,rejected,unresolved,followUpRequired,excluded:data.excludedReasons.reduce((n,x)=>n+x.count,0),excludedReasons:data.excludedReasons,caseCoverage:cases.length}});
 }));
 router.post("/campaigns/:id/remedy-verification/reconcile",permit("owner","admin","recall_manager"),asyncRoute(async(req,res)=>{
