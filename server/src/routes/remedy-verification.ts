@@ -107,13 +107,15 @@ router.post("/campaigns/:id/closeout/approve",permit("owner","admin","recall_man
  const latest=await CampaignReconciliation.findOne({organizationId:req.session!.organizationId,campaignId:campaign._id}).sort({snapshotVersion:-1});
  if(!latest)return fail(res,409,"RECONCILIATION_REQUIRED","Run a campaign reconciliation before closeout");
  const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:campaign._id}).lean();
- const verified=cases.filter(x=>x.outcome==="verified").length,rejected=cases.filter(x=>x.outcome==="rejected").length;
- const unresolved=latest.eligible-verified-rejected,followUp=cases.filter(x=>x.outcome==="follow_up_required").length;
+ const counts=calculateRemedyCloseoutCounts(latest.eligible,cases);
+ const {verified,rejected,unresolved,followUpRequired:followUp}=counts;
  const exceptionReason=p.data.exceptionReason??"",exceptionRequired=unresolved>0||followUp>0;
  if(exceptionRequired&&!["owner","admin"].includes(req.session!.role))return fail(res,403,"CLOSEOUT_EXCEPTION_ROLE_REQUIRED","Only organization owners or admins may approve an exception closeout");
  if(!canApproveCampaignCloseout({unresolved,followUpRequired:followUp},exceptionReason))return fail(res,409,"CLOSEOUT_BLOCKED","Unresolved or follow-up-required cases remain; an authorized documented exception of at least 40 characters is required");
  const fresh=await snapshot(req.session!.organizationId,String(campaign._id));if("error"in fresh)return fail(res,409,fresh.error,"Campaign population could not be reconciled");
  if(fresh.eligible.length!==latest.eligible)return fail(res,409,"POPULATION_CHANGED","Campaign target population changed; run a new reconciliation");
+ const verifiedCases=cases.filter(x=>x.outcome==="verified");
+ for(const item of verifiedCases){const repair=await Repair.findOne({_id:item.repairId,organizationId:req.session!.organizationId,campaignId:campaign._id,vehicleId:item.vehicleId});if(!repair||repair.status!=="completed"||repair.repairOrder!==item.repairOrder||JSON.stringify(repair.evidence??[])!==JSON.stringify(item.repairEvidence)||new Date(repair.updatedAt).getTime()!==new Date(item.sourceUpdatedAt??0).getTime())return fail(res,409,"VERIFIED_SOURCE_CHANGED","A verified repair or evidence record changed; rerun reconciliation and review");}
  const item=await CampaignCloseout.findOneAndUpdate({organizationId:req.session!.organizationId,campaignId:campaign._id},{$set:{campaignCode:campaign.campaignCode,reconciliationId:latest._id,status:"approved",exceptionApproved:exceptionRequired,exceptionReason,approvedBy:req.session!.userId,approvedAt:new Date()}},{upsert:true,new:true,runValidators:true,setDefaultsOnInsert:true});
  await Audit.create({organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"campaign.closeout_approved",resourceType:"campaign_closeout",resourceId:item._id,details:{campaignCode:campaign.campaignCode,reconciliationId:latest._id,verified,rejected,unresolved,followUp,exceptionApproved:exceptionRequired,exceptionReason},at:new Date()});
  res.json({data:item,counts:{verified,rejected,unresolved,followUpRequired:followUp}});
