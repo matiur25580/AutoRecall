@@ -22,3 +22,5 @@
 - **M20 — Member session revocation:** version access tokens against persisted member state and invalidate previously issued sessions across deactivation/reactivation on every authenticated API surface.
 
 All VIN, claim, repair, defect, campaign, parts and communication records are tenant-scoped from the authenticated database user. Customer communications are metadata/queue workflows only: this release does not send email/SMS, contact owners, query OEM/government feeds, decode VINs, control vehicles or certify safety outcomes. Manufacturer and qualified regulatory review remains mandatory.
+
+- **M20 — Member session revocation:** include a persisted session version in newly issued access tokens, compare it on every authenticated route, and increment it on member deactivation/reactivation so pre-existing tokens remain revoked after reactivation.
