@@ -44,30 +44,62 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 
 ## M9 — Recall remedy execution
 - Campaign-targeted VIN remedy register with duplicate prevention, repair submission and independent completed-repair verification.
-- Masked VIN display and audit history; no customer communication is sent.
 
 ## M10 — Supplier part lot traceability
 - Register received supplier lots in quarantine, review release/block decisions, track expiry and remaining quantity.
 - Allocate only released, non-expired lot quantities to eligible partner repair orders that declare the part number.
 - Conditional stock decrement and append-only allocation records preserve traceability.
 
-## M13 — Remedy verification and closeout integrity
-- Reconciliation, verification decisions and campaign closeout are committed atomically with their audit records.
-- Transactional reads keep campaign population, case decisions and verified repair evidence consistent within each operation.
-- MongoDB replica-set capability is required and checked at API startup.
-
 ## M11 — Supplier quality corrective action governance
 - Open tenant-scoped corrective action cases against supplier part lots with severity, due date and an active internal assignee.
 - Capture containment actions, response summaries and secure evidence references; require independent verification or rework.
 - Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
 
+## M13 — Remedy verification and closeout integrity
+- Reconciliation, verification decisions and campaign closeout are committed atomically with their audit records.
+- Transactional reads keep campaign population, case decisions and verified repair evidence consistent within each operation.
+- MongoDB replica-set capability is required and checked at API startup.
+
+## M15 — Atomic supplier part-lot allocation
+- Eligibility checks, conditional stock decrement, allocation ledger and audit event commit in one MongoDB transaction.
+- Tenant, lot release/expiry, repair partner/status and declared-part checks are revalidated inside the transaction.
+- Concurrent allocation and duplicate requests cannot leave stock, ledger and audit records partially committed.
+
+## M16 — Development MongoDB authentication
+- Local Compose enables MongoDB access control and replica-set internal authentication.
+- A dedicated application user is restricted to `readWrite` on the `autorecall` database; the admin user is reserved for initialization/administration.
+- Local secrets stay in the untracked `.env`; generate independent passwords with `openssl rand -hex 32`.
+- The local MongoDB port binds to loopback only, and API connection configuration rejects credential-free MongoDB URIs.
+
+## M17 — Production MongoDB TLS enforcement
+- Production API startup rejects MongoDB URIs that do not enable TLS.
+- Standard `mongodb://` URIs must include `tls=true` (or `ssl=true`); `mongodb+srv://` retains the MongoDB driver's TLS-by-default behavior.
+- Production startup rejects insecure certificate/hostname verification overrides. The driver's normal certificate-chain and hostname checks remain enabled.
+- Local Compose is explicitly development mode; this policy applies when the API runs with `NODE_ENV=production`.
+
+## M18 — Authentication endpoint rate limiting
+- Registration and login are rate-limited per client IP with bounded request windows and standard retry guidance.
+- The current in-memory limiter is process-local; multi-instance production deployments require a shared store.
+
+## M19 — Organization member account lifecycle
+- Organization owners can deactivate and reactivate eligible members within their own tenant.
+- Self-deactivation and owner-account deactivation are blocked; actual status changes are audited.
+
+## M20 — Member session-version revocation
+- Access tokens carry a persisted member session version checked by authenticated route groups.
+- Deactivation and reactivation advance the version, invalidating tokens issued before the lifecycle change.
+
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+ configured as a replica set (or sharded cluster). Copy `.env.example` to `.env`; its JWT value is development-only. For production, set a unique randomly generated `JWT_SECRET` of at least 32 characters. Docker Compose requires `JWT_SECRET` to be set before starting the production API. The local Compose stack initializes a single-node `rs0` replica set for transaction support. Start MongoDB, then run `npm ci` and `npm run dev`.
+Requirements: Node.js 22+, npm, Docker Compose and OpenSSL. Copy `.env.example` to `.env`, then replace the MongoDB root and application password placeholders with two independent outputs from `openssl rand -hex 32`. Keep the generated values in `.env` only. Set `MONGODB_URI` to use the same application username/password, database `autorecall`, `authSource=autorecall` and `replicaSet=rs0`. Set a unique high-entropy `JWT_SECRET`.
+
+Start the authenticated local database with `docker compose up -d mongo`, then run `npm ci` and `npm run dev`. The Compose service creates a private replica-set keyfile in its ignored named volume and provisions the database-scoped application user on first initialization.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
+**Existing local database volumes:** this security change does not automatically migrate an already initialized unauthenticated MongoDB volume. Back up existing local data and complete a credential/keyfile migration before starting the authenticated configuration; do not delete the volume as a shortcut.
+
 ## Validation
-CI installs the workspace dependencies, runs the high/critical vulnerability audit, then typechecks, tests and builds. The committed workspace lockfile provides deterministic dependency resolution.
+CI installs the committed workspace lockfile with `npm ci`, runs the high/critical vulnerability audit, then typechecks, tests and builds.
 
 `npm run audit` · `npm run typecheck` · `npm test` · `npm run build`
 
