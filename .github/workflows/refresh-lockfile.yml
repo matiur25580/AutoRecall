@@ -1,0 +1,39 @@
+name: Refresh npm workspace lockfile
+on:
+  push:
+    branches: [security/dependency-advisory-remediation]
+permissions:
+  contents: write
+jobs:
+  refresh-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: security/dependency-advisory-remediation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate workspace lockfile with overrides
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install exact locked dependency tree
+        run: npm ci
+      - name: Verify MongoDB driver resolution
+        run: npm ls mongoose mongodb
+      - name: Audit dependencies
+        run: npm run audit
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Commit refreshed lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Workspace lockfile is already current."
+          else
+            git commit -m "build: refresh npm workspace lockfile"
+            git push origin HEAD:security/dependency-advisory-remediation
+          fi
