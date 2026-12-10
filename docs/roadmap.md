@@ -16,3 +16,6 @@ All VIN, claim, repair, defect, campaign, parts and communication records are te
 
 
 - **M13 — Recall remedy verification & campaign closeout:** defect-derived campaign target reconciliation, tenant-scoped remedy verification cases, independent completed-repair evidence review, append-only reconciliation snapshots, documented exception control and campaign completion gate.
+
+
+- **M14 — Transactional remedy and audit integrity:** atomically commit reconciliation cases/snapshots/audit records, reviewer decisions/audit records and campaign closeout/audit records; require MongoDB replica-set transaction support and fail fast on standalone deployments.
