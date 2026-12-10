@@ -4,6 +4,7 @@ import {Router,type Request,type Response,type NextFunction} from "express";
 import mongoose,{Schema} from "mongoose";
 import {z} from "zod";
 import {env} from "../config/env.js";
+import { authRateLimiter } from "../middleware/auth-rate-limit.js";
 const scrypt=promisify(scryptCallback);
 const roles=["owner","admin","recall_manager","warranty_manager","service_network_manager","analyst","viewer"] as const;type Role=typeof roles[number];
 type Session={userId:string;organizationId:string;role:Role;name:string;email:string};type AuthRequest=Request&{session?:Session};
@@ -27,6 +28,8 @@ export const isAllowedPartnerTransition=(from:string,to:string)=>from===to||(par
 export const isValidCatalogCode=(value:string)=>/^[A-Za-z0-9_-]{2,24}$/.test(value);
 export const isValidModelYear=(value:number)=>Number.isInteger(value)&&value>=1900&&value<=2100;
 const router=Router();
+router.post("/auth/register", authRateLimiter);
+router.post("/auth/login", authRateLimiter);
 router.post("/auth/register",asyncRoute(async(req,res)=>{const parsed=z.object({name:z.string().trim().min(2).max(100),email:z.string().email().max(254),password:z.string().min(10).max(128),organizationName:z.string().trim().min(2).max(120)}).safeParse(req.body);if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","Valid name, email, 10+ character password and organization name are required");const {name,email,password,organizationName}=parsed.data;const org=await Organization.create({name:organizationName,slug:organizationName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+randomBytes(3).toString("hex")});try{const user=await User.create({name,email:email.toLowerCase(),passwordHash:await hashPassword(password),organizationId:org._id,role:"owner"});await Audit.create({organizationId:org._id,actorId:user._id,action:"organization.created",resourceType:"organization",resourceId:org._id});res.status(201).json({token:signToken(String(user._id)),user:{id:String(user._id),name:user.name,email:user.email,role:user.role},organization:{id:String(org._id),name:org.name}});}catch(error){await User.deleteOne({organizationId:org._id});await Organization.deleteOne({_id:org._id});if(duplicate(error))return fail(res,409,"EMAIL_EXISTS","An account with this email already exists");throw error;}}));
 router.post("/auth/login",asyncRoute(async(req,res)=>{const parsed=z.object({email:z.string().email(),password:z.string().min(1).max(128)}).safeParse(req.body);if(!parsed.success)return fail(res,400,"VALIDATION_ERROR","Valid email and password are required");const user=await User.findOne({email:parsed.data.email.toLowerCase(),active:true});if(!user||!await verifyPassword(parsed.data.password,user.passwordHash))return fail(res,401,"INVALID_CREDENTIALS","Email or password is incorrect");const org=await Organization.findById(user.organizationId).select("name slug");if(!org)return fail(res,403,"ORGANIZATION_UNAVAILABLE","Organization is unavailable");res.json({token:signToken(String(user._id)),user:{id:String(user._id),name:user.name,email:user.email,role:user.role},organization:{id:String(org._id),name:org.name}});}));
 router.use(authenticate);
