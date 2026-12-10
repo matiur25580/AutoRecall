@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createAuthRateLimiter } from "./auth-rate-limit.js";
 
 function invoke(middleware: ReturnType<typeof createAuthRateLimiter>, ip = "203.0.113.10") {
