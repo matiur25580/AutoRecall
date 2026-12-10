@@ -2,7 +2,7 @@
 
 - Helmet, configured CORS, bounded JSON request parsing and generic centralized API errors.
 - Passwords use scrypt with random salts; bearer tokens are HMAC-SHA256 signed and expire after eight hours.
-- Lifecycle routes verify the same signed token and re-load the active user from MongoDB on each request. Organization and role are always sourced from that persisted identity; client-supplied tenant identifiers are not accepted.
+- Lifecycle routes verify the same signed token and re-load the active user from MongoDB on each request. Organization and role are always sourced from that persisted identity; client-supplied tenant identifiers are not accepted. Access tokens include a session version checked against the persisted member version on every authenticated API route; changing member activation status increments the version and permanently invalidates prior tokens, including after reactivation.
 - VIN records, defects, campaigns, claims, repairs, parts and communication records are scoped by organization ID. Unique VINs and operational codes are organization-scoped.
 - Role gates separate recall, warranty and service-network operations. Defect/campaign/claim/repair/communication transitions are explicitly constrained and decisions require reasons.
 - Audit events record actor, tenant, resource and decision metadata. VIN audit details retain only the final six characters.
