@@ -19,3 +19,5 @@ All VIN, claim, repair, defect, campaign, parts and communication records are te
 
 
 - **M14 — Transactional remedy and audit integrity:** atomically commit reconciliation cases/snapshots/audit records, reviewer decisions/audit records and campaign closeout/audit records; require MongoDB replica-set transaction support and fail fast on standalone deployments.
+
+- **M15 — Atomic supplier part-lot allocation:** transact eligibility reads, conditional inventory decrement, allocation ledger insertion and audit persistence; enforce quantity and duplicate-allocation concurrency controls.
