@@ -26,3 +26,17 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Verification requires a completed repair order linked to the exact campaign and VIN, plus typed evidence metadata. The repair submitter cannot verify their own case.
 - Decisions require rationale and expected case version; source repair/evidence drift and concurrent decisions are rejected. Decision metadata is audit logged.
 - Campaign lifecycle completion requires an approved internal closeout. Unresolved/follow-up exceptions require owner/admin authority and a documented rationale; internal closeout is not regulatory or manufacturer safety certification.
+
+
+## Dependency security
+- Mongoose is kept on the supported 8.x line at or above 8.24.10, which includes fixes for the December 2026 query-filter and projection sanitization advisories.
+- Vite is kept on the 6.x line at or above 6.4.6, including fixes for the recent dev-server and filesystem-boundary advisories.
+- CI runs `npm audit --audit-level=high` against the dependency tree resolved during installation and fails the validation job on high or critical findings.
+- The repository currently has no committed npm lockfile. The audit gate is therefore a useful advisory check, but it does not yet provide deterministic dependency resolution; committing and enforcing a workspace lockfile remains a separate required hardening step.
+
+
+## Dependency integrity and audit
+- The npm workspaces are pinned by the committed root `package-lock.json` (lockfile v3).
+- CI and both Docker build paths use `npm ci` so they install the exact reviewed dependency tree rather than resolving floating ranges.
+- CI runs `npm audit --audit-level=high` against the lockfile-resolved tree and fails on high/critical findings.
+- Mongoose 8.24.10+ and MongoDB driver 6.22.0+ address the current Mongoose query/projection and MongoDB driver advisories; Vitest 4.1.12+ includes patched Vitest mocker/Tinypool dependencies; Zod 4.6.7 addresses the collection-validation resource-exhaustion advisory. The Zod v4 upgrade is validated by typecheck, tests and build in CI.
