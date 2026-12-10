@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
-export const supportsMongoTransactions = (hello: { setName?: unknown }): boolean =>
-  typeof hello.setName === "string" && hello.setName.length > 0;
+export const supportsMongoTransactions = (hello: { setName?: unknown; msg?: unknown }): boolean =>
+  (typeof hello.setName === "string" && hello.setName.length > 0) || hello.msg === "isdbgrid";
 
 export async function connectDatabase(): Promise<void> {
   mongoose.set("strictQuery", true);
