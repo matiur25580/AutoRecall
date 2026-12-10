@@ -4,6 +4,7 @@ import mongoose, { Schema } from "mongoose";
 import { z } from "zod";
 import {scoreCampaignEffectiveness,scorePartnerPerformance} from "../service-intelligence.js";
 import { env } from "../config/env.js";
+import { isSessionVersionCurrent } from "../session-version.js";
 
 export const isValidVin = (vin: string) => /^[A-HJ-NPR-Z0-9]{17}$/i.test(vin);
 export const availablePartQuantity = (onHand: number, reserved: number) => Math.max(0, onHand - reserved);
@@ -14,7 +15,7 @@ type Session = { userId: string; organizationId: string; role: Role };
 type AuthRequest = Request & { session?: Session };
 const roles: Role[] = ["owner", "admin", "recall_manager", "warranty_manager", "service_network_manager", "analyst", "viewer"];
 const model = <T>(name: string, schema: Schema<T>) => (mongoose.models[name] as mongoose.Model<T> | undefined) || mongoose.model<T>(name, schema);
-const User = mongoose.models.AutoRecallUser as mongoose.Model<{_id: mongoose.Types.ObjectId; organizationId: mongoose.Types.ObjectId; role: Role; active: boolean}> || model("AutoRecallUser", new Schema({ organizationId: Schema.Types.ObjectId, role: String, active: Boolean }));
+const User = mongoose.models.AutoRecallUser as mongoose.Model<{_id: mongoose.Types.ObjectId; organizationId: mongoose.Types.ObjectId; role: Role; active: boolean; sessionVersion?: number}> || model("AutoRecallUser", new Schema({ organizationId: Schema.Types.ObjectId, role: String, active: Boolean, sessionVersion: { type: Number, default: 0, min: 0 } }));
 const VehicleRecord = model("AutoRecallVehicleRecord", new Schema({
  organizationId:{type:Schema.Types.ObjectId,required:true,immutable:true},vin:{type:String,required:true,uppercase:true,trim:true},
  catalogVehicleId:{type:Schema.Types.ObjectId,required:true},modelYear:{type:Number,required:true},make:{type:String,required:true},model:{type:String,required:true},
@@ -66,9 +67,9 @@ const authenticate=asyncRoute(async(req,res,next)=>{
  const [payload,signature]=raw.split(".");if(!payload||!signature)return fail(res,401,"INVALID_TOKEN","Access token is invalid");
  const expected=createHmac("sha256",env.JWT_SECRET).update(payload).digest(),actual=Buffer.from(signature,"base64url");
  if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return fail(res,401,"INVALID_TOKEN","Access token is invalid");
- let claims:{sub:string;exp:number};try{claims=JSON.parse(Buffer.from(payload,"base64url").toString()) as {sub:string;exp:number};}catch{return fail(res,401,"INVALID_TOKEN","Access token is invalid");}
+ let claims:{sub:string;exp:number;ver?:number};try{claims=JSON.parse(Buffer.from(payload,"base64url").toString()) as {sub:string;exp:number};}catch{return fail(res,401,"INVALID_TOKEN","Access token is invalid");}
  if(!claims.sub||!Number.isFinite(claims.exp)||claims.exp<Date.now())return fail(res,401,"TOKEN_EXPIRED","Access token has expired");
- const user=await User.findOne({_id:claims.sub,active:true}).select("organizationId role");if(!user||!roles.includes(user.role))return fail(res,401,"SESSION_REVOKED","Account is inactive or unavailable");
+ const user=await User.findOne({_id:claims.sub,active:true}).select("organizationId role sessionVersion");if(!user||!isSessionVersionCurrent(claims.ver,user.sessionVersion)||!roles.includes(user.role))return fail(res,401,"SESSION_REVOKED","Account is inactive or unavailable");
  req.session={userId:String(user._id),organizationId:String(user.organizationId),role:user.role};next();
 });
 const permit=(...allowed:Role[])=>(req:AuthRequest,res:Response,next:NextFunction)=>req.session&&allowed.includes(req.session.role)?next():fail(res,403,"FORBIDDEN","Your role cannot perform this action");
