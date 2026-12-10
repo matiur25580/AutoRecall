@@ -2,22 +2,42 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        if [ ! -s /data/configdb/keyfile ]; then
+          head -c 756 /dev/urandom | base64 | tr -d '\n' > /data/configdb/keyfile
+          chmod 400 /data/configdb/keyfile
+          if [ "$(id -u)" = "0" ]; then chown mongodb:mongodb /data/configdb/keyfile; fi
+        fi
+        exec /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /data/configdb/keyfile
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set a MongoDB root username in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set a unique MongoDB root password in .env}
+      MONGO_INITDB_DATABASE: autorecall
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?Set a least-privilege MongoDB app username in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set a unique 64+ character hex MongoDB app password in .env}
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - autorecall_mongo:/data/db
+      - autorecall_mongo_config:/data/configdb
+      - ./docker/mongo-init.sh:/docker-entrypoint-initdb.d/20-create-app-user.sh:ro
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --eval
-          'try { rs.status().ok } catch (error) {
+          mongosh --quiet
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval 'try { rs.status().ok } catch (error) {
           rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo:27017"}]}).ok }'
       interval: 10s
       timeout: 10s
       retries: 10
-      start_period: 10s
+      start_period: 20s
   api:
     build:
       context: .
@@ -27,7 +47,7 @@ services:
       PORT: 4100
       CLIENT_ORIGIN: http://localhost:8080
       JWT_SECRET: ${JWT_SECRET:?Set a unique production JWT_SECRET in the environment}
-      MONGODB_URI: mongodb://mongo:27017/autorecall?replicaSet=rs0
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/autorecall?authSource=autorecall&replicaSet=rs0
     ports:
       - "4100:4100"
     depends_on:
@@ -43,3 +63,4 @@ services:
       - api
 volumes:
   autorecall_mongo:
+  autorecall_mongo_config:

@@ -11,12 +11,12 @@
 
 ## Production hardening still required
 Add refresh-token rotation/revocation, MFA/SSO, email verification and invitations, rate limiting, login abuse monitoring, organization suspension enforcement, managed secrets, TLS, backup/restore tests, privacy retention workflows, access auditing and independent tenant-isolation/security review. Encrypt sensitive VIN/owner data at rest and in transit in deployed environments. Validate recall eligibility and all safety decisions with the vehicle manufacturer and qualified regulatory/legal personnel.
+
 ## M7/M8 warranty recovery controls
 - Recovery creation resolves paid claims and their partners by authenticated organization; request bodies cannot choose tenant or partner IDs.
 - Recovery currency is inherited from the linked claim. Requested/approved/received amounts are bounded; each receipt is capped at the remaining approved amount.
 - Recovery event records are append-only and tenant-filtered on reads. All decisions require a reason and role authorization.
 - Monetary intelligence is grouped by currency; no implicit conversion or cross-currency totals are produced.
-
 
 ## M13 remedy verification and closeout controls
 - Campaign target VIN population is derived server-side from the same-tenant confirmed defect and campaign scope; request bodies cannot choose the tenant or eligible VIN population.
@@ -25,19 +25,16 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Decisions require rationale and expected case version; source repair/evidence drift and concurrent decisions are rejected. Decision metadata is audit logged.
 - Campaign lifecycle completion requires an approved internal closeout. Unresolved/follow-up exceptions require owner/admin authority and a documented rationale; internal closeout is not regulatory or manufacturer safety certification.
 
-
 ## Dependency security
 - The committed npm workspace lockfile is installed with `npm ci` in CI and Docker builds.
 - CI runs `npm audit --audit-level=high` against the lockfile-resolved dependency tree.
 - The current validated lockfile audit reported zero vulnerabilities. Re-run the audit on dependency updates; this is not a guarantee against newly disclosed advisories.
-
 
 ## Dependency integrity and audit
 - The npm workspaces are pinned by the committed root `package-lock.json` (lockfile v3).
 - CI and both Docker build paths use `npm ci` so they install the exact reviewed dependency tree rather than resolving floating ranges.
 - CI runs `npm audit --audit-level=high` against the lockfile-resolved tree and fails on high/critical findings.
 - Mongoose 9.13.4 with MongoDB driver 7.9.1, Vitest 4.1.12 and Zod 4.6.7 are recorded in the reviewed lockfile and passed the high/critical dependency audit. The Zod v4 upgrade is validated by typecheck, tests and build in CI.
-
 
 ## M14 transactional remedy and audit integrity
 - Reconciliation case creation, snapshot version creation and its audit event share one MongoDB transaction.
@@ -51,3 +48,11 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - The decrement is conditional on tenant, released state, unexpired lot and sufficient remaining quantity; concurrent requests cannot reserve the same stock balance.
 - A unique organization/lot/repair index rejects duplicate allocation attempts. Any ledger or audit write failure aborts the transaction, so inventory is not left decremented without its corresponding records.
 - This workflow depends on the replica-set/sharded transaction capability enforced at startup by M14.
+
+## M16 development MongoDB authentication
+- Local Compose starts MongoDB with access control enabled and a generated replica-set keyfile stored only in the ignored Docker named volume; the keyfile is not committed or bind-mounted from the host.
+- The MongoDB root account is provisioned only for initialization/administration. The API uses a separate application account with `readWrite` on the `autorecall` database only.
+- The MongoDB application username/password and root credentials are supplied through the untracked local `.env`; example values are placeholders and must be replaced with independently generated secrets.
+- The local MongoDB port is bound to loopback only. The Compose healthcheck authenticates as the admin user before checking or initializing the single-node replica set.
+- Server environment validation rejects MongoDB URIs without both username and password. Managed deployments must provide a least-privilege database user and authenticated TLS connection.
+- Existing unauthenticated local volumes are not silently migrated. Back up existing data and perform a credential/keyfile migration before switching an initialized volume to this authenticated Compose configuration.

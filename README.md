@@ -36,9 +36,14 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
 - Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
 
-## M7 — Warranty recovery operations\n- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.\n\n## M8 — Warranty recovery cost intelligence\n- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.\n\n## M9 — Recall remedy execution
+## M7 — Warranty recovery operations
+- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.
+
+## M8 — Warranty recovery cost intelligence
+- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.
+
+## M9 — Recall remedy execution
 - Campaign-targeted VIN remedy register with duplicate prevention, repair submission and independent completed-repair verification.
-- Masked VIN display and audit history; no customer communication is sent.
 
 ## M10 — Supplier part lot traceability
 - Register received supplier lots in quarantine, review release/block decisions, track expiry and remaining quantity.
@@ -50,15 +55,20 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Transactional reads keep campaign population, case decisions and verified repair evidence consistent within each operation.
 - MongoDB replica-set capability is required and checked at API startup.
 
-## M11 — Supplier quality corrective action governance
-- Open tenant-scoped corrective action cases against supplier part lots with severity, due date and an active internal assignee.
-- Capture containment actions, response summaries and secure evidence references; require independent verification or rework.
-- Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
+## M16 — Development MongoDB authentication
+- Local Compose enables MongoDB access control and replica-set internal authentication.
+- A dedicated application user is restricted to `readWrite` on the `autorecall` database; the admin user is reserved for initialization/administration.
+- Local secrets stay in the untracked `.env`; generate independent passwords with `openssl rand -hex 32`.
+- The local MongoDB port binds to loopback only, and API connection configuration rejects credential-free MongoDB URIs.
 
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+ configured as a replica set (or a sharded cluster). Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start the replica-set MongoDB service, then run `npm ci` and `npm run dev`. The local Compose stack initializes a single-node `rs0` replica set for transaction support.
+Requirements: Node.js 22+, npm, Docker Compose and OpenSSL. Copy `.env.example` to `.env`, then replace the MongoDB root and application password placeholders with two independent outputs from `openssl rand -hex 32`. Keep the generated values in `.env` only. Set `MONGODB_URI` to use the same application username/password, database `autorecall`, `authSource=autorecall` and `replicaSet=rs0`. Set a unique high-entropy `JWT_SECRET`.
+
+Start the authenticated local database with `docker compose up -d mongo`, then run `npm ci` and `npm run dev`. The Compose service creates a private replica-set keyfile in its ignored named volume and provisions the database-scoped application user on first initialization.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
+
+**Existing local database volumes:** this security change does not automatically migrate an already initialized unauthenticated MongoDB volume. Back up existing local data and complete a credential/keyfile migration before starting the authenticated configuration; do not delete the volume as a shortcut.
 
 ## Validation
 CI installs the committed workspace lockfile with `npm ci`, runs the high/critical vulnerability audit, then typechecks, tests and builds.
