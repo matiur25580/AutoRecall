@@ -25,6 +25,6 @@ describe("AutoRecall environment security",()=>{
   expect(()=>parseEnv({NODE_ENV:"production",JWT_SECRET:"too-short"})).toThrow();
  });
  it("accepts a long non-placeholder production secret",()=>{
-  expect(parseEnv({NODE_ENV:"production",JWT_SECRET:strongSecret}).JWT_SECRET).toBe(strongSecret);
+  expect(parseEnv({NODE_ENV:"production",JWT_SECRET:strongSecret,MONGODB_URI:"mongodb://app:secret@localhost:27017/autorecall?tls=true"}).JWT_SECRET).toBe(strongSecret);
  });
 });
