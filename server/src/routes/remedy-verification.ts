@@ -83,7 +83,7 @@ router.post("/campaigns/:id/remedy-verification/reconcile",permit("owner","admin
   await Audit.create([{organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"campaign.remedy_reconciled",resourceType:"campaign_reconciliation",resourceId:reconciliation._id,details:{campaignCode:current.campaign.campaignCode,...counts,snapshotVersion:reconciliation.snapshotVersion},at:new Date()}],{session});
   return {reconciliation,createdCases};
  });
- if("error" in result){const code=result.error;return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,"Campaign or confirmed defect changed during reconciliation; retry with a fresh snapshot");}
+ if("error" in result){const code=result.error??"RECONCILIATION_FAILED";return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,"Campaign or confirmed defect changed during reconciliation; retry with a fresh snapshot");}
  const {reconciliation,createdCases}=result;
  res.status(201).json({data:reconciliation,createdCases});
 }));
@@ -108,7 +108,7 @@ router.patch("/remedy-verification/:id/decision",permit("owner","admin","recall_
   await Audit.create([{organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"remedy.verification_"+p.data.decision,resourceType:"remedy_verification",resourceId:updated._id,details:{campaignCode:item.campaignCode,repairOrder:item.repairOrder,reason:p.data.reason,caseVersion:updated.caseVersion},at:new Date()}],{session});
   return {updated};
  });
- if("error" in result){const errors={NOT_FOUND:[404,"NOT_FOUND","Verification case not found"],INVALID_TRANSITION:[409,"INVALID_TRANSITION","Only pending verification cases can be decided"],INDEPENDENT_REVIEW_REQUIRED:[403,"INDEPENDENT_REVIEW_REQUIRED","Repair submitter cannot verify their own remedy"],SOURCE_CHANGED:[409,"SOURCE_CHANGED","Repair or evidence changed after reconciliation; create a fresh snapshot"],CONCURRENT_DECISION:[409,"CONCURRENT_DECISION","Another reviewer changed this case; refresh and retry"]} as const;const [status,code,message]=errors[result.error];return fail(res,status,code,message);}
+ if("error" in result){const errors={NOT_FOUND:[404,"NOT_FOUND","Verification case not found"],INVALID_TRANSITION:[409,"INVALID_TRANSITION","Only pending verification cases can be decided"],INDEPENDENT_REVIEW_REQUIRED:[403,"INDEPENDENT_REVIEW_REQUIRED","Repair submitter cannot verify their own remedy"],SOURCE_CHANGED:[409,"SOURCE_CHANGED","Repair or evidence changed after reconciliation; create a fresh snapshot"],CONCURRENT_DECISION:[409,"CONCURRENT_DECISION","Another reviewer changed this case; refresh and retry"]} as const;const [status,code,message]=errors[result.error as keyof typeof errors]??[409,"RECONCILIATION_FAILED","The operation could not be completed; retry after refreshing the record"];return fail(res,status,code,message);}
  const updated=result.updated;
  res.json({data:updated});
 }));
