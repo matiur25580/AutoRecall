@@ -45,3 +45,9 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Campaign closeout reads the latest reconciliation, verification cases, current campaign population and verified repair evidence in a transaction, then writes the closeout and audit event together.
 - The API refuses to start against standalone MongoDB because standalone deployments cannot provide the required multi-document transaction guarantees.
 - Local Compose starts MongoDB as a single-node `rs0` replica set; managed MongoDB deployments must use a replica set or sharded cluster.
+
+## M15 atomic part-lot allocation
+- Allocation eligibility reads, conditional remaining-quantity decrement, allocation ledger insert and audit event insert run in one MongoDB transaction.
+- The decrement is conditional on tenant, released state, unexpired lot and sufficient remaining quantity; concurrent requests cannot reserve the same stock balance.
+- A unique organization/lot/repair index rejects duplicate allocation attempts. Any ledger or audit write failure aborts the transaction, so inventory is not left decremented without its corresponding records.
+- This workflow depends on the replica-set/sharded transaction capability enforced at startup by M14.
