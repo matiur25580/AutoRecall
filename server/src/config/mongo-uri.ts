@@ -49,7 +49,7 @@ export function hasSecureMongoTransport(value: string): boolean {
     }
     if (tls !== null && ssl !== null && tls !== ssl) return false;
 
-    const enabled = tls ?? ssl ?? uri.protocol === "mongodb+srv:";
+    const enabled = tls ?? ssl ?? (uri.protocol === "mongodb+srv:");
     if (!enabled) return false;
 
     for (const option of [
@@ -65,4 +65,8 @@ export function hasSecureMongoTransport(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function isMongoTransportAllowed(value: string, nodeEnv: string): boolean {
+  return nodeEnv !== "production" || hasSecureMongoTransport(value);
 }
