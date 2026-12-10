@@ -43,10 +43,10 @@ services:
       context: .
       dockerfile: Dockerfile.server
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       PORT: 4100
       CLIENT_ORIGIN: http://localhost:8080
-      JWT_SECRET: ${JWT_SECRET:?Set a unique production JWT_SECRET in the environment}
+      JWT_SECRET: ${JWT_SECRET:?Set a unique JWT_SECRET in the environment}
       MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/autorecall?authSource=autorecall&replicaSet=rs0
     ports:
       - "4100:4100"

@@ -61,6 +61,12 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Local secrets stay in the untracked `.env`; generate independent passwords with `openssl rand -hex 32`.
 - The local MongoDB port binds to loopback only, and API connection configuration rejects credential-free MongoDB URIs.
 
+## M17 — Production MongoDB TLS enforcement
+- Production API startup rejects MongoDB URIs that do not enable TLS.
+- Standard `mongodb://` URIs must include `tls=true` (or `ssl=true`); `mongodb+srv://` retains the MongoDB driver's TLS-by-default behavior.
+- Production startup rejects insecure certificate/hostname verification overrides. The driver's normal certificate-chain and hostname checks remain enabled.
+- Local Compose is explicitly development mode; this policy applies when the API runs with `NODE_ENV=production`.
+
 ## Local development
 Requirements: Node.js 22+, npm, Docker Compose and OpenSSL. Copy `.env.example` to `.env`, then replace the MongoDB root and application password placeholders with two independent outputs from `openssl rand -hex 32`. Keep the generated values in `.env` only. Set `MONGODB_URI` to use the same application username/password, database `autorecall`, `authSource=autorecall` and `replicaSet=rs0`. Set a unique high-entropy `JWT_SECRET`.
 
