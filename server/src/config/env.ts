@@ -43,6 +43,10 @@ const schema = z
     }
   });
 
+export function parseEnv(input: NodeJS.ProcessEnv) {
+  return schema.parse(input);
+}
+
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   console.error("Invalid environment configuration", parsed.error.flatten().fieldErrors);
