@@ -40,3 +40,11 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - CI and both Docker build paths use `npm ci` so they install the exact reviewed dependency tree rather than resolving floating ranges.
 - CI runs `npm audit --audit-level=high` against the lockfile-resolved tree and fails on high/critical findings.
 - Mongoose 8.24.10+ and MongoDB driver 6.22.0+ address the current Mongoose query/projection and MongoDB driver advisories; Vitest 4.1.12+ includes patched Vitest mocker/Tinypool dependencies; Zod 4.6.7 addresses the collection-validation resource-exhaustion advisory. The Zod v4 upgrade is validated by typecheck, tests and build in CI.
+
+
+## M14 transactional remedy and audit integrity
+- Reconciliation case creation, snapshot version creation and its audit event share one MongoDB transaction.
+- Reviewer decision compare-and-set updates and their audit events share one transaction; a failed audit insert rolls back the decision.
+- Campaign closeout reads the latest reconciliation, verification cases, current campaign population and verified repair evidence in a transaction, then writes the closeout and audit event together.
+- The API refuses to start against standalone MongoDB because standalone deployments cannot provide the required multi-document transaction guarantees.
+- Local Compose starts MongoDB as a single-node `rs0` replica set; managed MongoDB deployments must use a replica set or sharded cluster.
