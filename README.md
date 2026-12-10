@@ -45,25 +45,30 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Allocate only released, non-expired lot quantities to eligible partner repair orders that declare the part number.
 - Conditional stock decrement and append-only allocation records preserve traceability.
 
+## M13 — Remedy verification and closeout integrity
+- Reconciliation, verification decisions and campaign closeout are committed atomically with their audit records.
+- Transactional reads keep campaign population, case decisions and verified repair evidence consistent within each operation.
+- MongoDB replica-set capability is required and checked at API startup.
+
 ## M11 — Supplier quality corrective action governance
 - Open tenant-scoped corrective action cases against supplier part lots with severity, due date and an active internal assignee.
 - Capture containment actions, response summaries and secure evidence references; require independent verification or rework.
 - Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
 
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm ci` and `npm run dev`.
+Requirements: Node.js 24+, npm and MongoDB 7+ configured as a replica set (or a sharded cluster). Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start the replica-set MongoDB service, then run `npm ci` and `npm run dev`. The local Compose stack initializes a single-node `rs0` replica set for transaction support.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
 ## Validation
-CI installs the workspace dependencies, runs the high/critical vulnerability audit, then typechecks, tests and builds. A committed workspace lockfile is still required for deterministic installs; until it is added, the audit evaluates the versions resolved at install time.
+CI installs the committed workspace lockfile with `npm ci`, runs the high/critical vulnerability audit, then typechecks, tests and builds.
 
 `npm run audit` · `npm run typecheck` · `npm test` · `npm run build`
 
 ## Safety, privacy and integration boundaries
 VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
 
-See `docs/m7-m8-warranty-recovery-cost-intelligence.md`, `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
+See `docs/m14-transactional-remedy-audit-integrity.md`, `docs/m7-m8-warranty-recovery-cost-intelligence.md`, `docs/m5-m6-campaign-partner-intelligence.md`, `docs/architecture.md`, `docs/security.md`, `docs/m2-identity-network.md` and `docs/roadmap.md`.
 
 ---
 
