@@ -68,3 +68,8 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Registration and login share a per-client-IP fixed window of 10 requests per 15 minutes and return HTTP 429 with `Retry-After` when exceeded.
 - The in-process limiter bounds its key store, expires windows, and does not trust forwarded IP headers unless an operator explicitly configures Express proxy trust.
 - This limiter is process-local. Multi-instance deployments must enforce a shared equivalent or stronger limit at a trusted gateway; restarts reset local counters. It avoids account lockouts that could be abused to deny service to another user.
+
+
+## M19 organization member account lifecycle
+- Only organization owners can deactivate/reactivate non-owner members; target lookup is tenant-scoped and self-deactivation/owner deactivation are blocked.
+- Deactivation flips the existing active flag checked by API authentication on every request. Changes are audit-recorded; member data is retained.
