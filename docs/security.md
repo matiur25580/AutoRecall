@@ -36,7 +36,7 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - The npm workspaces are pinned by the committed root `package-lock.json` (lockfile v3).
 - CI and both Docker build paths use `npm ci` so they install the exact reviewed dependency tree rather than resolving floating ranges.
 - CI runs `npm audit --audit-level=high` against the lockfile-resolved tree and fails on high/critical findings.
-- Mongoose 8.24.10+ and MongoDB driver 6.22.0+ address the current Mongoose query/projection and MongoDB driver advisories; Vitest 4.1.12+ includes patched Vitest mocker/Tinypool dependencies; Zod 4.6.7 addresses the collection-validation resource-exhaustion advisory. The Zod v4 upgrade is validated by typecheck, tests and build in CI.
+- Mongoose 9.13.4 with MongoDB driver 7.9.1, Vitest 4.1.12 and Zod 4.6.7 are recorded in the reviewed lockfile and passed the high/critical dependency audit. The Zod v4 upgrade is validated by typecheck, tests and build in CI.
 
 
 ## M14 transactional remedy and audit integrity
