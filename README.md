@@ -56,7 +56,7 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
 
 ## Local development
-Requirements: Node.js 24+, npm and MongoDB 7+ configured as a replica set (or a sharded cluster). Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start the replica-set MongoDB service, then run `npm ci` and `npm run dev`. The local Compose stack initializes a single-node `rs0` replica set for transaction support.
+Requirements: Node.js 22+, npm and MongoDB 7+ configured as a replica set (or a sharded cluster). Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start the replica-set MongoDB service, then run `npm ci` and `npm run dev`. The local Compose stack initializes a single-node `rs0` replica set for transaction support.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
