@@ -17,5 +17,6 @@
 - **M15 — Atomic supplier part-lot allocation:** transact eligibility reads, conditional inventory decrement, allocation ledger insertion and audit persistence; enforce quantity and duplicate-allocation concurrency controls.
 - **M16 — Development MongoDB authentication:** enable local MongoDB access control and replica-set internal authentication, provision a least-privilege application user, authenticate health checks, keep secrets out of source control and require credential-bearing API connection URIs.
 - **M17 — Production MongoDB TLS enforcement:** require TLS for production database connections, preserve certificate and hostname verification, reject insecure TLS overrides and test URI option handling.
+- **M18 — Authentication endpoint rate limiting:** bound registration and login attempts per client IP, return retry guidance, cap in-process state and document the shared-gateway requirement for horizontally scaled deployments.
 
 All VIN, claim, repair, defect, campaign, parts and communication records are tenant-scoped from the authenticated database user. Customer communications are metadata/queue workflows only: this release does not send email/SMS, contact owners, query OEM/government feeds, decode VINs, control vehicles or certify safety outcomes. Manufacturer and qualified regulatory review remains mandatory.

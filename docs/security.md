@@ -62,3 +62,9 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - Production URIs that enable `tlsInsecure`, `tlsAllowInvalidCertificates` or `tlsAllowInvalidHostnames` are rejected. Conflicting or malformed TLS/SSL options are rejected.
 - The MongoDB driver's normal CA-chain and hostname verification remain enabled. Supply a trusted CA file through the driver's supported `tlsCAFile` URI option when a private CA is used; do not disable verification.
 - The local Compose stack is explicitly development mode and continues to use its isolated local database network. Production deployment configuration is not provided by this local Compose file.
+
+
+## M18 authentication endpoint rate limiting
+- Registration and login share a per-client-IP fixed window of 10 requests per 15 minutes and return HTTP 429 with `Retry-After` when exceeded.
+- The in-process limiter bounds its key store, expires windows, and does not trust forwarded IP headers unless an operator explicitly configures Express proxy trust.
+- This limiter is process-local. Multi-instance deployments must enforce a shared equivalent or stronger limit at a trusted gateway; restarts reset local counters. It avoids account lockouts that could be abused to deny service to another user.
