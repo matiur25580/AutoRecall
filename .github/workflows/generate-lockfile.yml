@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Generate workspace lockfile
-        run: npm install --package-lock-only --ignore-scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Commit generated lockfile
         run: |
           git config user.name "github-actions[bot]"
