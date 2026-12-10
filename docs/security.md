@@ -10,7 +10,7 @@
 - Customer/dealer communication records require campaign activation and explicit approval before queueing. No external delivery is performed.
 
 ## Production hardening still required
-Add refresh-token rotation/revocation, MFA/SSO, email verification and invitations, rate limiting, login abuse monitoring, organization suspension enforcement, managed secrets, TLS, backup/restore tests, privacy retention workflows, access auditing and independent tenant-isolation/security review. Encrypt sensitive VIN/owner data at rest and in transit in deployed environments. Validate recall eligibility and all safety decisions with the vehicle manufacturer and qualified regulatory/legal personnel.
+Add refresh-token rotation/revocation, MFA/SSO, email verification and invitations, rate limiting, login abuse monitoring, organization suspension enforcement, managed secrets, backup/restore tests, privacy retention workflows, access auditing and independent tenant-isolation/security review. Encrypt sensitive VIN/owner data at rest and in transit in deployed environments. Validate recall eligibility and all safety decisions with the vehicle manufacturer and qualified regulatory/legal personnel.
 
 ## M7/M8 warranty recovery controls
 - Recovery creation resolves paid claims and their partners by authenticated organization; request bodies cannot choose tenant or partner IDs.
@@ -54,5 +54,11 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 - The MongoDB root account is provisioned only for initialization/administration. The API uses a separate application account with `readWrite` on the `autorecall` database only.
 - The MongoDB application username/password and root credentials are supplied through the untracked local `.env`; example values are placeholders and must be replaced with independently generated secrets.
 - The local MongoDB port is bound to loopback only. The Compose healthcheck authenticates as the admin user before checking or initializing the single-node replica set.
-- Server environment validation rejects MongoDB URIs without both username and password. Managed deployments must provide a least-privilege database user and authenticated TLS connection.
+- Server environment validation rejects MongoDB URIs without both username and password. Managed deployments must use a least-privilege database user and authenticated TLS connection.
 - Existing unauthenticated local volumes are not silently migrated. Back up existing data and perform a credential/keyfile migration before switching an initialized volume to this authenticated Compose configuration.
+
+## M17 production MongoDB TLS enforcement
+- When `NODE_ENV=production`, the API accepts only MongoDB URIs with TLS enabled. Standard `mongodb://` URIs must explicitly set `tls=true` (or `ssl=true`); `mongodb+srv://` uses the driver's TLS-by-default behavior unless explicitly disabled.
+- Production URIs that enable `tlsInsecure`, `tlsAllowInvalidCertificates` or `tlsAllowInvalidHostnames` are rejected. Conflicting or malformed TLS/SSL options are rejected.
+- The MongoDB driver's normal CA-chain and hostname verification remain enabled. Supply a trusted CA file through the driver's supported `tlsCAFile` URI option when a private CA is used; do not disable verification.
+- The local Compose stack is explicitly development mode and continues to use its isolated local database network. Production deployment configuration is not provided by this local Compose file.
