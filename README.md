@@ -51,7 +51,7 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
 
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm install` and `npm run dev`.
+Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`; its JWT value is development-only. For production, set a unique randomly generated `JWT_SECRET` of at least 32 characters. Docker Compose requires `JWT_SECRET` to be set before starting the production API. Start MongoDB, then run `npm install` and `npm run dev`.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
