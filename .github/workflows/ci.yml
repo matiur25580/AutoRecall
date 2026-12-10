@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "security/**"]
   pull_request:
     branches: [main]
 permissions:
@@ -15,7 +15,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - name: Install workspace dependencies
+        run: npm install
+      - name: Audit resolved dependencies
+        run: npm run audit
       - run: npm run typecheck
       - name: Lint available workspaces
         run: npm run lint --workspaces --if-present
