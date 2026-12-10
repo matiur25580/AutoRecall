@@ -73,3 +73,10 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 ## M19 organization member account lifecycle
 - Only organization owners can deactivate/reactivate non-owner members; target lookup is tenant-scoped and self-deactivation/owner deactivation are blocked.
 - Deactivation flips the existing active flag checked by API authentication on every request. Changes are audit-recorded; member data is retained.
+
+
+## M20 member session revocation
+- Access tokens issued at registration/login carry the member's persisted session version (`ver`). All authenticated route groups compare the signed token version to the current database value on every request.
+- Every actual owner-controlled member status transition increments the session version. Deactivation invalidates existing tokens immediately; reactivation does not restore those old tokens. A fresh login issues a token at the new version.
+- Legacy tokens without a version remain usable only for untouched version-zero accounts. Once a member's version increments, a legacy token cannot match again.
+- The check is database-backed and applies across operations, lifecycle, warranty recovery, remedy execution, supplier quality and remedy verification routes. Refresh-token rotation and distributed session management remain separate future work.
