@@ -5,6 +5,7 @@ describe("MongoDB transaction capability", () => {
   it("accepts replica set and mongos hello responses", () => {
     expect(supportsMongoTransactions({ setName: "rs0" })).toBe(true);
     expect(supportsMongoTransactions({ setName: "production-rs" })).toBe(true);
+    expect(supportsMongoTransactions({ msg: "isdbgrid" })).toBe(true);
   });
 
   it("rejects standalone MongoDB responses", () => {
