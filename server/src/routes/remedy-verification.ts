@@ -65,23 +65,25 @@ router.post("/campaigns/:id/remedy-verification/reconcile",permit("owner","admin
  if(!oid(param(req.params.id)))return fail(res,400,"INVALID_ID","Campaign id is invalid");
  const data=await snapshot(req.session!.organizationId,param(req.params.id));if("error"in data){const code=data.error??"RECONCILIATION_FAILED";return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,code==="TARGET_POPULATION_TOO_LARGE"?"Target population exceeds the 10,000 VIN reconciliation limit":"Active campaign or confirmed defect not found");}
  const result=await inTransaction(async session=>{
+  const current=await snapshot(req.session!.organizationId,param(req.params.id),session);if("error" in current)return {error:current.error};
   let createdCases=0;
-  for(const vehicle of data.eligible){
+  for(const vehicle of current.eligible){
    const existing=await RemedyVerification.findOne({organizationId:req.session!.organizationId,campaignId:param(req.params.id),vehicleId:vehicle._id}).session(session);if(existing)continue;
-   const remedy=data.remedyByVehicle.get(String(vehicle._id));
-   const repair=remedy?.repairId?data.repairById.get(String(remedy.repairId)):undefined;
+   const remedy=current.remedyByVehicle.get(String(vehicle._id));
+   const repair=remedy?.repairId?current.repairById.get(String(remedy.repairId)):undefined;
    const evidence=repair?.evidence??[];
    const ready=!!remedy&&["repair_submitted","verified"].includes(remedy.status)&&!!repair&&repair.status==="completed"&&evidence.length>0;
    const outcome=ready?"pending_review":"unresolved";
-   try{await RemedyVerification.create([{organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:data.campaign.campaignCode,vehicleId:vehicle._id,vinMasked:"•••••••••••"+String(vehicle.vin).slice(-6),remedyId:remedy?._id??null,remedyCode:remedy?.remedyCode??"",repairId:repair?._id??null,repairOrder:repair?.repairOrder??"",repairStatus:repair?.status??"",repairEvidence:evidence,sourceUpdatedAt:repair?.updatedAt??null,submittedBy:remedy?.createdBy??null,outcome}],{session});createdCases++;}catch(error){if(!(error&&typeof error==="object"&&"code"in error&&(error as {code?:number}).code===11000))throw error;}
+   await RemedyVerification.create([{organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:current.campaign.campaignCode,vehicleId:vehicle._id,vinMasked:"•••••••••••"+String(vehicle.vin).slice(-6),remedyId:remedy?._id??null,remedyCode:remedy?.remedyCode??"",repairId:repair?._id??null,repairOrder:repair?.repairOrder??"",repairStatus:repair?.status??"",repairEvidence:evidence,sourceUpdatedAt:repair?.updatedAt??null,submittedBy:remedy?.createdBy??null,outcome}],{session});createdCases++;
   }
   const cases=await RemedyVerification.find({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).session(session).lean();
-  const counts={...calculateRemedyCloseoutCounts(data.eligible.length,cases as unknown as Array<{outcome?:string;repairId?:unknown}>),excluded:data.excludedReasons.reduce((n,x)=>n+x.count,0)};
+  const counts={...calculateRemedyCloseoutCounts(current.eligible.length,cases as unknown as Array<{outcome?:string;repairId?:unknown}>),excluded:current.excludedReasons.reduce((n,x)=>n+x.count,0)};
   const previous=await CampaignReconciliation.findOne({organizationId:req.session!.organizationId,campaignId:param(req.params.id)}).session(session).sort({snapshotVersion:-1}).select("snapshotVersion");
-  const [reconciliation]=await CampaignReconciliation.create([{organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:data.campaign.campaignCode,snapshotVersion:(previous?.snapshotVersion??0)+1,...counts,excludedReasons:data.excludedReasons,createdBy:req.session!.userId,createdAt:new Date()}],{session});
-  await Audit.create([{organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"campaign.remedy_reconciled",resourceType:"campaign_reconciliation",resourceId:reconciliation._id,details:{campaignCode:data.campaign.campaignCode,...counts,snapshotVersion:reconciliation.snapshotVersion},at:new Date()}],{session});
+  const [reconciliation]=await CampaignReconciliation.create([{organizationId:req.session!.organizationId,campaignId:param(req.params.id),campaignCode:current.campaign.campaignCode,snapshotVersion:(previous?.snapshotVersion??0)+1,...counts,excludedReasons:current.excludedReasons,createdBy:req.session!.userId,createdAt:new Date()}],{session});
+  await Audit.create([{organizationId:req.session!.organizationId,actorId:req.session!.userId,action:"campaign.remedy_reconciled",resourceType:"campaign_reconciliation",resourceId:reconciliation._id,details:{campaignCode:current.campaign.campaignCode,...counts,snapshotVersion:reconciliation.snapshotVersion},at:new Date()}],{session});
   return {reconciliation,createdCases};
  });
+ if("error" in result){const code=result.error;return fail(res,code==="ACTIVE_CAMPAIGN_NOT_FOUND"?404:409,code,"Campaign or confirmed defect changed during reconciliation; retry with a fresh snapshot");}
  const {reconciliation,createdCases}=result;
  res.status(201).json({data:reconciliation,createdCases});
 }));
