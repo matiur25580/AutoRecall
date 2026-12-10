@@ -19,5 +19,6 @@
 - **M17 — Production MongoDB TLS enforcement:** require TLS for production database connections, preserve certificate and hostname verification, reject insecure TLS overrides and test URI option handling.
 - **M18 — Authentication endpoint rate limiting:** bound registration and login attempts per client IP, return retry guidance, cap in-process state and document the shared-gateway requirement for horizontally scaled deployments.
 - **M19 — Organization member account lifecycle:** allow owners to deactivate/reactivate tenant members, prevent self-lockout and owner deactivation, and audit status changes.
+- **M20 — Member session revocation:** version access tokens against persisted member state and invalidate previously issued sessions across deactivation/reactivation on every authenticated API surface.
 
 All VIN, claim, repair, defect, campaign, parts and communication records are tenant-scoped from the authenticated database user. Customer communications are metadata/queue workflows only: this release does not send email/SMS, contact owners, query OEM/government feeds, decode VINs, control vehicles or certify safety outcomes. Manufacturer and qualified regulatory review remains mandatory.
