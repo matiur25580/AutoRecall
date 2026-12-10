@@ -36,7 +36,13 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Exposes component rates, record counts, reopened repairs and available stock counts for operational review.
 - Scores are descriptive decision support, not contractual SLA certification or independent quality assurance.
 
-## M7 — Warranty recovery operations\n- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.\n\n## M8 — Warranty recovery cost intelligence\n- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.\n\n## M9 — Recall remedy execution
+## M7 — Warranty recovery operations
+- Tenant-scoped manufacturer/supplier recovery cases linked to paid warranty claims, with approval limits, partial receipts, reasoned decisions and append-only event history.
+
+## M8 — Warranty recovery cost intelligence
+- Recovery exposure, realized amounts and recovery rates grouped by claim currency; no cross-currency aggregation.
+
+## M9 — Recall remedy execution
 - Campaign-targeted VIN remedy register with duplicate prevention, repair submission and independent completed-repair verification.
 - Masked VIN display and audit history; no customer communication is sent.
 
@@ -51,12 +57,12 @@ AutoRecall supports manufacturers, importers, dealer groups, authorized service 
 - Preserve source-lot provenance, conditional lifecycle transitions and append-only audit events. Supplier communications and inventory blocking remain manual.
 
 ## Local development
-Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, configure a unique high-entropy `JWT_SECRET`, start MongoDB, then run `npm ci` and `npm run dev`.
+Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`; its JWT value is development-only. For production, set a unique randomly generated `JWT_SECRET` of at least 32 characters. Docker Compose requires `JWT_SECRET` to be set before starting the production API. Start MongoDB, then run `npm ci` and `npm run dev`.
 
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
 ## Validation
-CI installs the workspace dependencies, runs the high/critical vulnerability audit, then typechecks, tests and builds. A committed workspace lockfile is still required for deterministic installs; until it is added, the audit evaluates the versions resolved at install time.
+CI installs the workspace dependencies, runs the high/critical vulnerability audit, then typechecks, tests and builds. The committed workspace lockfile provides deterministic dependency resolution.
 
 `npm run audit` · `npm run typecheck` · `npm test` · `npm run build`
 
