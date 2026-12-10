@@ -2,7 +2,7 @@
 
 - Helmet, configured CORS, bounded JSON request parsing and generic centralized API errors.
 - Passwords use scrypt with random salts; bearer tokens are HMAC-SHA256 signed and expire after eight hours.
-- Lifecycle routes verify the same signed token and re-load the active user from MongoDB on each request. Organization and role are always sourced from that persisted identity; client-supplied tenant identifiers are not accepted.
+- Lifecycle routes verify the same signed token and re-load the active user from MongoDB on each request. Organization and role are always sourced from that persisted identity; client-supplied tenant identifiers are not accepted. Access tokens include a session version checked against the persisted member version on every authenticated API route; changing member activation status increments the version and permanently invalidates prior tokens, including after reactivation.
 - VIN records, defects, campaigns, claims, repairs, parts and communication records are scoped by organization ID. Unique VINs and operational codes are organization-scoped.
 - Role gates separate recall, warranty and service-network operations. Defect/campaign/claim/repair/communication transitions are explicitly constrained and decisions require reasons.
 - Audit events record actor, tenant, resource and decision metadata. VIN audit details retain only the final six characters.
@@ -73,3 +73,10 @@ Add refresh-token rotation/revocation, MFA/SSO, email verification and invitatio
 ## M19 organization member account lifecycle
 - Only organization owners can deactivate/reactivate non-owner members; target lookup is tenant-scoped and self-deactivation/owner deactivation are blocked.
 - Deactivation flips the existing active flag checked by API authentication on every request. Changes are audit-recorded; member data is retained.
+
+
+## M20 member session revocation
+- Access tokens issued at registration/login carry the member's persisted session version (`ver`). All authenticated route groups compare the signed token version to the current database value on every request.
+- Every actual owner-controlled member status transition increments the session version. Deactivation invalidates existing tokens immediately; reactivation does not restore those old tokens. A fresh login issues a token at the new version.
+- Legacy tokens without a version remain usable only for untouched version-zero accounts. Once a member's version increments, a legacy token cannot match again.
+- The check is database-backed and applies across operations, lifecycle, warranty recovery, remedy execution, supplier quality and remedy verification routes. Refresh-token rotation and distributed session management remain separate future work.

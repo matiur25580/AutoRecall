@@ -3,6 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import mongoose, { Schema } from "mongoose";
 import { z } from "zod";
 import { env } from "../config/env.js";
+import { isSessionVersionCurrent } from "../session-version.js";
 
 type Role = "owner" | "admin" | "recall_manager" | "warranty_manager" | "service_network_manager" | "analyst" | "viewer";
 type Session = { userId: string; organizationId: string; role: Role };
@@ -51,12 +52,12 @@ const authenticate = asyncRoute(async (req, res, next) => {
   const expected = createHmac("sha256", env.JWT_SECRET).update(payload).digest();
   const actual = Buffer.from(signature, "base64url");
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return fail(res, 401, "INVALID_TOKEN", "Access token is invalid");
-  let claims: { sub: string; exp: number };
+  let claims: { sub: string; exp: number; ver?: number };
   try { claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as { sub: string; exp: number }; }
   catch { return fail(res, 401, "INVALID_TOKEN", "Access token is invalid"); }
   if (!claims.sub || !Number.isFinite(claims.exp) || claims.exp < Date.now()) return fail(res, 401, "TOKEN_EXPIRED", "Access token has expired");
-  const user = await mongoose.model("AutoRecallUser").findOne({ _id: claims.sub, active: true }).select("organizationId role");
-  if (!user || !["owner", "admin", "recall_manager", "warranty_manager", "service_network_manager", "analyst", "viewer"].includes(user.role)) return fail(res, 401, "SESSION_REVOKED", "Account is inactive or unavailable");
+  const user = await mongoose.model("AutoRecallUser").findOne({ _id: claims.sub, active: true }).select("organizationId role sessionVersion");
+  if (!user || !isSessionVersionCurrent(claims.ver, user.sessionVersion) || !["owner", "admin", "recall_manager", "warranty_manager", "service_network_manager", "analyst", "viewer"].includes(user.role)) return fail(res, 401, "SESSION_REVOKED", "Account is inactive or unavailable");
   req.session = { userId: String(user._id), organizationId: String(user.organizationId), role: user.role as Role };
   next();
 });
