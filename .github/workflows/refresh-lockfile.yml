@@ -18,7 +18,7 @@ jobs:
       - name: Regenerate workspace lockfile with overrides
         run: |
           rm -f package-lock.json
-          npm install --package-lock-only --ignore-scripts
+          npm install --ignore-scripts
       - name: Install exact locked dependency tree
         run: npm ci
       - name: Verify MongoDB driver resolution
