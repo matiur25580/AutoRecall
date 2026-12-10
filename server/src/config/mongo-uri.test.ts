@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { hasMongoCredentials } from "./mongo-uri.js";
+import { hasMongoCredentials, hasSecureMongoTransport } from "./mongo-uri.js";
+
+const credentials = "autorecall_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 describe("MongoDB connection URI authentication", () => {
   it("accepts authenticated replica-set and SRV connection strings", () => {
     expect(
       hasMongoCredentials(
-        "mongodb://autorecall_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:27017/autorecall?authSource=autorecall&replicaSet=rs0",
+        `mongodb://${credentials}@127.0.0.1:27017/autorecall?authSource=autorecall&replicaSet=rs0`,
       ),
     ).toBe(true);
     expect(
       hasMongoCredentials(
-        "mongodb+srv://autorecall_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@cluster.example.test/autorecall?authSource=autorecall",
+        `mongodb+srv://${credentials}@cluster.example.test/autorecall?authSource=autorecall`,
       ),
     ).toBe(true);
   });
@@ -21,5 +23,39 @@ describe("MongoDB connection URI authentication", () => {
     expect(hasMongoCredentials("mongodb://user:password@127.0.0.1:27017")).toBe(false);
     expect(hasMongoCredentials("https://example.test/autorecall")).toBe(false);
     expect(hasMongoCredentials("not-a-uri")).toBe(false);
+  });
+});
+
+describe("production MongoDB TLS policy", () => {
+  it("requires TLS for standard URIs and accepts the SRV TLS default", () => {
+    expect(hasSecureMongoTransport(`mongodb://${credentials}@db.example.test/autorecall?tls=true`)).toBe(true);
+    expect(hasSecureMongoTransport(`mongodb+srv://${credentials}@cluster.example.test/autorecall`)).toBe(true);
+    expect(hasSecureMongoTransport(`mongodb://${credentials}@db.example.test/autorecall`)).toBe(false);
+    expect(hasSecureMongoTransport(`mongodb://${credentials}@db.example.test/autorecall?ssl=true`)).toBe(true);
+    expect(hasSecureMongoTransport(`mongodb+srv://${credentials}@cluster.example.test/autorecall?tls=false`)).toBe(false);
+  });
+
+  it("rejects disabled or conflicting TLS and certificate-verification options", () => {
+    for (const option of [
+      "tlsInsecure=true",
+      "tlsAllowInvalidCertificates=true",
+      "tlsAllowInvalidHostnames=true",
+      "ssl=false",
+      "tls=true&ssl=false",
+      "tls=maybe",
+      "tls=true&tls=false",
+    ]) {
+      expect(
+        hasSecureMongoTransport(`mongodb://${credentials}@db.example.test/autorecall?${option}`),
+      ).toBe(false);
+    }
+  });
+
+  it("allows explicit certificate verification settings and CA configuration", () => {
+    expect(
+      hasSecureMongoTransport(
+        `mongodb://${credentials}@db.example.test/autorecall?tls=true&tlsAllowInvalidCertificates=false&tlsAllowInvalidHostnames=false&tlsCAFile=%2Fetc%2Fssl%2Fmongo-ca.pem`,
+      ),
+    ).toBe(true);
   });
 });
