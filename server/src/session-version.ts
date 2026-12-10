@@ -6,9 +6,10 @@ export const isSessionVersionCurrent = (tokenVersion: unknown, currentVersion: u
 };
 
 export const nextSessionVersion = (currentVersion: unknown): number => {
-  const current = Number.isSafeInteger(currentVersion) && (currentVersion as number) >= 0
-    ? (currentVersion as number)
-    : 0;
+  if (!Number.isSafeInteger(currentVersion) || (currentVersion as number) < 0) {
+    throw new Error("Persisted session version is invalid");
+  }
+  const current = currentVersion as number;
   if (current >= Number.MAX_SAFE_INTEGER) throw new Error("Session version is exhausted");
   return current + 1;
 };
