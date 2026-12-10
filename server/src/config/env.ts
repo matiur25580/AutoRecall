@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
-import { hasMongoCredentials, hasSecureMongoTransport } from "./mongo-uri.js";
+import { hasMongoCredentials, isMongoTransportAllowed } from "./mongo-uri.js";
 
 const schema = z
   .object({
@@ -18,7 +18,7 @@ const schema = z
     JWT_SECRET: z.string().min(32).default("autorecall-development-secret-change-me"),
   })
   .superRefine((value, context) => {
-    if (value.NODE_ENV === "production" && !hasSecureMongoTransport(value.MONGODB_URI)) {
+    if (!isMongoTransportAllowed(value.MONGODB_URI, value.NODE_ENV)) {
       context.addIssue({
         code: "custom",
         path: ["MONGODB_URI"],
