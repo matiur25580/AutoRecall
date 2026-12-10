@@ -56,7 +56,9 @@ Requirements: Node.js 22+, npm and MongoDB 7+. Copy `.env.example` to `.env`, co
 Client: http://localhost:5174 · API: http://localhost:4100/api/v1 · Health: http://localhost:4100/api/v1/health
 
 ## Validation
-`npm run typecheck` · `npm test` · `npm run build`
+CI installs the workspace dependencies, runs the high/critical vulnerability audit, then typechecks, tests and builds. A committed workspace lockfile is still required for deterministic installs; until it is added, the audit evaluates the versions resolved at install time.
+
+`npm run audit` · `npm run typecheck` · `npm test` · `npm run build`
 
 ## Safety, privacy and integration boundaries
 VINs and owner references are sensitive. Restrict access, apply retention controls and obtain privacy/legal review before production use. Evidence fields store references only. Communication records are internal workflow metadata; there is no external delivery integration. No OEM/government data feed, VIN decoder, vehicle-control interface or regulatory certification is included. AutoRecall is not a substitute for manufacturer or regulator decisions. No deployment is included.
