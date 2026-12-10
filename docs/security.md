@@ -2,6 +2,8 @@
 
 - Helmet, configured CORS, bounded JSON request parsing and generic centralized API errors.
 - Passwords use scrypt with random salts; bearer tokens are HMAC-SHA256 signed and expire after eight hours.
+- The known development JWT fallback is available only outside production. Production startup rejects that fallback, recognizable placeholder values and secrets shorter than 32 characters.
+- Docker Compose requires an explicitly supplied `JWT_SECRET` for its production-mode API container.
 - Lifecycle routes verify the same signed token and re-load the active user from MongoDB on each request. Organization and role are always sourced from that persisted identity; client-supplied tenant identifiers are not accepted.
 - VIN records, defects, campaigns, claims, repairs, parts and communication records are scoped by organization ID. Unique VINs and operational codes are organization-scoped.
 - Role gates separate recall, warranty and service-network operations. Defect/campaign/claim/repair/communication transitions are explicitly constrained and decisions require reasons.
